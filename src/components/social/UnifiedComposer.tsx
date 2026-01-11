@@ -71,7 +71,7 @@ export function UnifiedComposer({ connectedPlatforms, initialContent = '', onPos
   
   // AI Generation State
   const [isGenerating, setIsGenerating] = useState(false);
-  const [prompt, setPrompt] = useState('Futuristic decentralized network visualization, glowing nodes, cyan and purple, 4k');
+  const [prompt, setPrompt] = useState('');
   const [showGenDialog, setShowGenDialog] = useState(false);
   const [generatedIpfsCid, setGeneratedIpfsCid] = useState<string | null>(null);
   const [viewTab, setViewTab] = useState<'live' | 'previews'>('live');
