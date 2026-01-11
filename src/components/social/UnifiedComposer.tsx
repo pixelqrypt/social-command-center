@@ -34,7 +34,7 @@ const genPreviews = (text: string) => {
     text: bText,
     adapted: {
       twitter: bText.length > 280 ? bText.substring(0, 279) + '…' : bText,
-      facebook: `${bText}\n\nLearn more: ${process.env.WEBSITE_URL || 'https://forevertech.onspace.app'}`,
+      facebook: `${bText}\n\nLearn more: ${import.meta.env.VITE_WEBSITE_URL || 'https://forevertech.onspace.app'}`,
       linkedin: `${linkedin}\n\nKey takeaway: decentralized distribution keeps you in control.`,
       instagram: `${bText}\n\n#Web3 #IPFS #FutureTech`,
     },
