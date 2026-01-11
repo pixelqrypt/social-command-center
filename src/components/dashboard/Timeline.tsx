@@ -22,6 +22,18 @@ interface Post {
 
 const INITIAL_POSTS: Post[] = [
   {
+    id: 0,
+    author: "ForeverTech",
+    avatar: "/avatars/01.png",
+    content: "ForeverTech Update: Decentralized content distribution enhanced with AI automation and verified IPFS publishing.\n\n🌐 https://forevertech.onspace.app\n🔗 IPFS: https://ipfs.io/ipfs/QmXUNLHdAYzEwtG2HZWJA9girjM4ZoDpaQw4eiekwq9Bwv\n🔐 Blockchain-verified release\n\n#AI #Automation #SocialCommandCenter #IPFS #Web3 #ForeverTech",
+    timestamp: "Just now",
+    likes: 0,
+    comments: 0,
+    shares: 0,
+    isAi: true,
+    ownershipVerified: true
+  },
+  {
     id: 1,
     author: "CryptoArtist_99",
     avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Felix",
@@ -57,7 +69,7 @@ const INITIAL_POSTS: Post[] = [
 ];
 
 export function Timeline() {
-  const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
+  const [posts] = useState<Post[]>(INITIAL_POSTS);
 
   return (
     <div className="space-y-6">

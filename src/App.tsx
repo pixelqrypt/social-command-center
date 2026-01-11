@@ -6,9 +6,9 @@ import { AccountManager, Platform } from '@/components/social/AccountManager';
 import { UnifiedComposer } from '@/components/social/UnifiedComposer';
 import { Analytics } from '@/components/dashboard/Analytics';
 import { PostInteractionCenter } from '@/components/dashboard/PostInteractionCenter';
+import { AutomationDashboard } from '@/components/automation/AutomationDashboard';
 
 function App() {
-  const [activeTab, setActiveTab] = useState('compose');
   const [connectedPlatforms, setConnectedPlatforms] = useState<Record<Platform, boolean>>({
     twitter: true,
     facebook: false,
@@ -35,11 +35,12 @@ function App() {
 
         {/* Producer Tools Section */}
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Tabs defaultValue="compose" className="w-full" onValueChange={setActiveTab}>
+          <Tabs defaultValue="compose" className="w-full">
             <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
                <h2 className="text-2xl font-bold tracking-tight self-start md:self-center">Producer Tools</h2>
-               <TabsList className="grid w-full md:w-[400px] grid-cols-3">
+               <TabsList className="grid w-full md:w-[600px] grid-cols-4">
                  <TabsTrigger value="compose">Compose</TabsTrigger>
+                 <TabsTrigger value="automation">Automation</TabsTrigger>
                  <TabsTrigger value="analytics">Analytics</TabsTrigger>
                  <TabsTrigger value="interact">Interact</TabsTrigger>
                </TabsList>
@@ -81,6 +82,10 @@ function App() {
                   <UnifiedComposer connectedPlatforms={connectedPlatforms} />
                 </div>
               </div>
+            </TabsContent>
+
+            <TabsContent value="automation" className="space-y-6">
+              <AutomationDashboard />
             </TabsContent>
 
             <TabsContent value="analytics" className="space-y-6">

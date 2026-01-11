@@ -19,7 +19,7 @@ interface AccountManagerProps {
   onAccountsChange: (accounts: Record<Platform, boolean>) => void;
 }
 
-const PLATFORM_CONFIG: Record<Platform, { name: string; icon: any; color: string }> = {
+const PLATFORM_CONFIG: Record<Platform, { name: string; icon: React.ElementType; color: string }> = {
   twitter: { name: 'Twitter', icon: Twitter, color: 'text-sky-500' },
   facebook: { name: 'Facebook', icon: Facebook, color: 'text-blue-600' },
   linkedin: { name: 'LinkedIn', icon: Linkedin, color: 'text-blue-700' },
@@ -43,7 +43,7 @@ export function AccountManager({ onAccountsChange }: AccountManagerProps) {
       [key]: val.connected
     }), {} as Record<Platform, boolean>);
     onAccountsChange(connectedState);
-  }, [accounts]);
+  }, [accounts, onAccountsChange]);
 
   const handleConnect = (platform: Platform) => {
     setConnecting(platform);

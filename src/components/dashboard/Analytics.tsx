@@ -70,22 +70,22 @@ export function Analytics() {
         </Card>
         <Card className="hover-lift border-primary/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Bot Efficiency</CardTitle>
+            <CardTitle className="text-sm font-medium">Engagement Velocity</CardTitle>
             <Zap className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">98.5%</div>
-            <p className="text-xs text-muted-foreground">Response relevance score</p>
+            <div className="text-2xl font-bold">+24.5/hr</div>
+            <p className="text-xs text-muted-foreground">Accelerating trend 🚀</p>
           </CardContent>
         </Card>
         <Card className="hover-lift border-primary/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Trending Score</CardTitle>
+            <CardTitle className="text-sm font-medium">Sentiment Score</CardTitle>
             <TrendingUp className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">8.4/10</div>
-            <p className="text-xs text-muted-foreground">Top 5% of content</p>
+            <div className="text-2xl font-bold">Positive (8.4)</div>
+            <p className="text-xs text-muted-foreground">85% Positive Feedback</p>
           </CardContent>
         </Card>
       </div>
@@ -172,7 +172,7 @@ export function Analytics() {
                   paddingAngle={5}
                   dataKey="value"
                 >
-                  {demographicData.map((entry, index) => (
+                  {demographicData.map((_, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
@@ -214,6 +214,38 @@ export function Analytics() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-primary/20 bg-primary/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Zap className="h-5 w-5 text-yellow-500" />
+            AI Optimization Insights
+          </CardTitle>
+          <CardDescription>
+            Real-time recommendations to improve campaign performance.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-start gap-3 p-3 bg-background/50 rounded-lg border">
+            <TrendingUp className="h-5 w-5 text-green-500 mt-0.5" />
+            <div>
+              <p className="font-semibold text-sm">Engagement Spike Detected</p>
+              <p className="text-xs text-muted-foreground">
+                Futuristic City content is performing 40% better between 09:00 AM and 11:00 AM EST. Schedule your next post then.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3 p-3 bg-background/50 rounded-lg border">
+            <Activity className="h-5 w-5 text-blue-500 mt-0.5" />
+            <div>
+              <p className="font-semibold text-sm">Hashtag Optimization</p>
+              <p className="text-xs text-muted-foreground">
+                #SmartUrbanism is trending. Replace #FutureTech in your next post to increase reach by ~15%.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

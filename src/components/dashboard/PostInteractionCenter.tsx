@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { MessageSquare, ThumbsUp, Share2, MoreHorizontal, AlertTriangle, TrendingUp, ShieldCheck, Send, Loader2, Bot } from 'lucide-react';
+import { MessageSquare, ThumbsUp, ShieldCheck, Send, Loader2, Bot } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Comment {
@@ -19,6 +19,16 @@ interface Comment {
 }
 
 const mockComments: Comment[] = [
+  {
+    id: 100,
+    author: "Web3Enthusiast",
+    avatar: "W3",
+    content: "This is exactly what the decentralized web needs! 🚀 Great work ForeverTech!",
+    sentiment: 'positive',
+    reputation: 85,
+    timestamp: "Just now",
+    replies: []
+  },
   {
     id: 1,
     author: "Alice Cooper",
