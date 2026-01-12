@@ -7,6 +7,7 @@ import { UnifiedComposer } from '@/components/social/UnifiedComposer';
 import { Analytics } from '@/components/dashboard/Analytics';
 import { PostInteractionCenter } from '@/components/dashboard/PostInteractionCenter';
 import { AutomationDashboard } from '@/components/automation/AutomationDashboard';
+import { IpfsContentManager } from '@/components/ipfs/IpfsContentManager';
 
 function App() {
   const [connectedPlatforms, setConnectedPlatforms] = useState<Record<Platform, boolean>>({
@@ -41,6 +42,7 @@ function App() {
                <TabsList className="grid w-full md:w-[600px] grid-cols-4">
                  <TabsTrigger value="compose">Compose</TabsTrigger>
                  <TabsTrigger value="automation">Automation</TabsTrigger>
+                 <TabsTrigger value="ipfs">IPFS Manager</TabsTrigger>
                  <TabsTrigger value="analytics">Analytics</TabsTrigger>
                  <TabsTrigger value="interact">Interact</TabsTrigger>
                </TabsList>
@@ -86,6 +88,10 @@ function App() {
 
             <TabsContent value="automation" className="space-y-6">
               <AutomationDashboard />
+            </TabsContent>
+
+            <TabsContent value="ipfs" className="space-y-6">
+              <IpfsContentManager />
             </TabsContent>
 
             <TabsContent value="analytics" className="space-y-6">

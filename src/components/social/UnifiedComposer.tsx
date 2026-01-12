@@ -57,7 +57,7 @@ const genPreviews = (text: string) => {
 };
 
 export function UnifiedComposer({ connectedPlatforms, initialContent = '', onPost }: UnifiedComposerProps) {
-  const [content, setContent] = useState(initialContent || "ForeverTech Update: Decentralized content distribution enhanced with AI automation and verified IPFS publishing.\n\n🌐 https://github.com/appolod13/ForeverTech\n🔗 IPFS: https://ipfs.io/ipfs/QmXUNLHdAYzEwtG2HZWJA9girjM4ZoDpaQw4eiekwq9Bwv\n🔐 Blockchain-verified release\n\n#AI #Automation #SocialCommandCenter #IPFS #Web3 #ForeverTech");
+  const [content, setContent] = useState(initialContent || "ForeverTech Update: Decentralized content distribution enhanced with AI automation and verified IPFS publishing.\n\n🌐 https://github.com/appolod13/ForeverTech\n🔗 IPFS: http://localhost:5174/ipfs-library\n🔐 Blockchain-verified release\n\n#AI #Automation #SocialCommandCenter #IPFS #Web3 #ForeverTech");
   const [selectedPlatforms, setSelectedPlatforms] = useState<Record<Platform, boolean>>({
     twitter: true,
     facebook: false,
