@@ -25,7 +25,7 @@ const INITIAL_POSTS: Post[] = [
     id: 0,
     author: "ForeverTech",
     avatar: "/avatars/01.png",
-    content: "ForeverTech Update: Decentralized content distribution enhanced with AI automation and verified IPFS publishing.\n\n🌐 https://forevertech.onspace.app\n🔗 IPFS: https://ipfs.io/ipfs/QmXUNLHdAYzEwtG2HZWJA9girjM4ZoDpaQw4eiekwq9Bwv\n🔐 Blockchain-verified release\n\n#AI #Automation #SocialCommandCenter #IPFS #Web3 #ForeverTech",
+    content: "ForeverTech Update: Decentralized content distribution enhanced with AI automation and verified IPFS publishing.\n\n🌐 https://github.com/appolod13/ForeverTech\n🔗 IPFS: https://ipfs.io/ipfs/QmXUNLHdAYzEwtG2HZWJA9girjM4ZoDpaQw4eiekwq9Bwv\n🔐 Blockchain-verified release\n\n#AI #Automation #SocialCommandCenter #IPFS #Web3 #ForeverTech",
     timestamp: "Just now",
     likes: 0,
     comments: 0,
