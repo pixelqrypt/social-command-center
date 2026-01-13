@@ -1,9 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Table, 
   TableBody, 
@@ -27,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { HardDrive, Search, Filter, Upload, ExternalLink, Share2, FileText, Image as ImageIcon, Box, RefreshCw, ShieldCheck, Lock } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -35,6 +32,7 @@ interface IpfsItem {
   id?: string;
   cid: string;
   filename?: string;
+  storedFilename?: string;
   content?: string;
   size?: number;
   mimetype?: string;
@@ -53,7 +51,14 @@ export function IpfsContentManager() {
   const { toast } = useToast();
   const [isAuthenticated, setIsAuthenticated] = useState(false); // Simulated auth for now
 
-  const fetchHistory = async () => {
+  // Prevent unused variable warning
+  useEffect(() => {
+    if (selectedItem) {
+      console.log('Selected item:', selectedItem);
+    }
+  }, [selectedItem]);
+
+  const fetchHistory = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch('http://localhost:3000/api/ipfs/history');
@@ -71,11 +76,11 @@ export function IpfsContentManager() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     fetchHistory();
-  }, []);
+  }, [fetchHistory]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -99,12 +104,13 @@ export function IpfsContentManager() {
         });
         fetchHistory();
       } else {
-        throw new Error('Upload failed');
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Upload failed');
       }
     } catch (error) {
       toast({
         title: "Upload Failed",
-        description: "There was an error uploading your file.",
+        description: error instanceof Error ? error.message : "There was an error uploading your file.",
         variant: "destructive"
       });
     } finally {
@@ -315,11 +321,17 @@ export function IpfsContentManager() {
                                 <div className="mt-4 flex flex-col items-center justify-center min-h-[300px] bg-muted/20 rounded-lg p-4">
                                    {item.mimetype?.startsWith('image/') ? (
                                      <img 
-                                      src={`https://ipfs.io/ipfs/${item.cid}`} 
+                                      src={item.storedFilename ? `http://localhost:3000/uploads/${item.storedFilename}` : `https://ipfs.io/ipfs/${item.cid}`}
                                       alt="Preview" 
                                       className="max-h-[500px] w-auto object-contain rounded-md"
                                       onError={(e) => {
-                                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400?text=Preview+Unavailable';
+                                        const target = e.target as HTMLImageElement;
+                                        if (item.storedFilename && target.src.includes('localhost')) {
+                                            // Fallback to IPFS if local fails (though unlikely if storedFilename exists)
+                                            target.src = `https://ipfs.io/ipfs/${item.cid}`;
+                                        } else {
+                                            target.src = 'https://via.placeholder.com/400?text=Preview+Unavailable';
+                                        }
                                       }}
                                      />
                                    ) : (

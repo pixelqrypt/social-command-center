@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, CheckCircle2, AlertCircle, ExternalLink, Twitter, Facebook, Linkedin, Instagram, LogOut } from 'lucide-react';
+import { Loader2, ExternalLink, Twitter, Facebook, Linkedin, Instagram, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 
 export type Platform = 'twitter' | 'facebook' | 'linkedin' | 'instagram';
