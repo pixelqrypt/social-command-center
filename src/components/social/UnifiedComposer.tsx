@@ -154,6 +154,7 @@ export function UnifiedComposer({ connectedPlatforms, initialContent = '', onPos
 
       setMedia(imgUrl);
       setGeneratedIpfsCid(data.ipfsCid || null);
+      setContent(prev => prev ? `${prev}\n\n[AI Image] ${imgUrl}` : `[AI Image] ${imgUrl}`);
       setShowGenDialog(false);
       toast.success('Image generated and inserted successfully!');
     } catch (error) {
@@ -383,7 +384,9 @@ export function UnifiedComposer({ connectedPlatforms, initialContent = '', onPos
               onInput={(e) => setContent(e.currentTarget.innerText)}
               suppressContentEditableWarning={true}
               data-placeholder="What's happening?"
-            />
+            >
+              {content}
+            </div>
             
             {!content && !media && (
                <div className="absolute top-4 left-4 text-muted-foreground pointer-events-none">
