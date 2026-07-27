@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createMockTwitchGrowthState,
+  launchCampaign,
+  promoteIdeaToBacklog,
+} from './mockTwitchGrowthService';
+
+describe('mockTwitchGrowthService', () => {
+  it('launches a CTA campaign and logs it to the active session timeline', () => {
+    const state = createMockTwitchGrowthState();
+
+    const nextState = launchCampaign(state, 'cta-start-creating');
+
+    const launchedCampaign = nextState.campaigns.find((campaign) => campaign.id === 'cta-start-creating');
+    expect(launchedCampaign?.status).toBe('live');
+    expect(launchedCampaign?.launchCount).toBe(1);
+    expect(nextState.session.timeline[0]).toMatchObject({
+      kind: 'cta_launch',
+      label: 'Start Creating',
+    });
+  });
+
+  it('promotes a community idea into a backlog item', () => {
+    const state = createMockTwitchGrowthState();
+
+    const nextState = promoteIdeaToBacklog(state, 'idea-gallery-filters');
+
+    const promotedIdea = nextState.ideas.find((idea) => idea.id === 'idea-gallery-filters');
+    expect(promotedIdea?.status).toBe('promoted');
+    expect(promotedIdea?.promotedBacklogItemId).toBeDefined();
+    expect(nextState.backlog[0]).toMatchObject({
+      sourceIdeaId: 'idea-gallery-filters',
+      status: 'planned',
+    });
+  });
+});

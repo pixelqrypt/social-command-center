@@ -1,0 +1,167 @@
+import {
+  BacklogItem,
+  CtaCampaign,
+  TwitchGrowthState,
+} from '@/types/twitch-growth';
+
+const initialCampaigns: CtaCampaign[] = [
+  {
+    id: 'cta-start-creating',
+    name: 'Start Creating',
+    destinationLabel: 'Creator Flow',
+    destinationUrl: 'https://pixelqrypt.com',
+    status: 'ready',
+    launchCount: 0,
+    clickCount: 18,
+    conversionNote: 'Strong during live design prompts',
+  },
+  {
+    id: 'cta-browse-gallery',
+    name: 'Browse Gallery',
+    destinationLabel: 'Gallery',
+    destinationUrl: 'https://pixelqrypt.com',
+    status: 'ready',
+    launchCount: 0,
+    clickCount: 11,
+    conversionNote: 'Best after showing recent builds',
+  },
+];
+
+export function createMockTwitchGrowthState(): TwitchGrowthState {
+  return {
+    session: {
+      id: 'session-live-build',
+      title: 'PixelQrypt Live Build Sprint',
+      theme: 'Designing conversion-friendly merch experiences with chat',
+      status: 'live',
+      goals: [
+        'Launch two site CTAs during the stream',
+        'Turn chat feedback into backlog-ready ideas',
+        'Keep the mobile control surface ready for host use',
+      ],
+      activeViewerCount: 124,
+      clickThroughRate: '8.4%',
+      timeline: [
+        {
+          id: 'event-1',
+          kind: 'poll_opened',
+          label: 'Homepage focus poll',
+          detail: 'Asked chat whether to prioritize gallery or creator flow',
+          timestampLabel: '2m ago',
+        },
+        {
+          id: 'event-2',
+          kind: 'idea_captured',
+          label: 'Feature request captured',
+          detail: 'Added viewer request for guided onboarding copy',
+          timestampLabel: '6m ago',
+        },
+      ],
+    },
+    campaigns: initialCampaigns,
+    ideas: [
+      {
+        id: 'idea-gallery-filters',
+        title: 'Gallery filters for design exploration',
+        summary: 'Let chat help define gallery filter tags so new visitors can find styles faster.',
+        voteCount: 27,
+        status: 'reviewing',
+      },
+      {
+        id: 'idea-checkout-story',
+        title: 'Checkout story panel',
+        summary: 'Explain the one-of-one concept near checkout to increase buyer confidence.',
+        voteCount: 19,
+        status: 'new',
+      },
+    ],
+    backlog: [
+      {
+        id: 'backlog-hero-proof',
+        title: 'Add social proof section to creator flow',
+        status: 'in_progress',
+        sourceIdeaId: 'idea-archived-proof',
+      },
+    ],
+    mobileQuickActions: [
+      {
+        id: 'mobile-launch-cta',
+        label: 'Launch CTA',
+        description: 'Send the next tracked CTA during stream.',
+      },
+      {
+        id: 'mobile-open-poll',
+        label: 'Open Poll',
+        description: 'Start a quick build vote from your phone.',
+      },
+      {
+        id: 'mobile-capture-idea',
+        label: 'Capture Idea',
+        description: 'Log a viewer suggestion without leaving the stream flow.',
+      },
+    ],
+  };
+}
+
+export function launchCampaign(
+  state: TwitchGrowthState,
+  campaignId: string,
+): TwitchGrowthState {
+  const campaign = state.campaigns.find((item) => item.id === campaignId);
+  if (!campaign) {
+    return state;
+  }
+
+  return {
+    ...state,
+    campaigns: state.campaigns.map((item) =>
+      item.id === campaignId
+        ? { ...item, status: 'live', launchCount: item.launchCount + 1 }
+        : item,
+    ),
+    session: {
+      ...state.session,
+      timeline: [
+        {
+          id: `event-${state.session.timeline.length + 1}`,
+          kind: 'cta_launch',
+          label: campaign.name,
+          detail: `Sent viewers to ${campaign.destinationLabel}.`,
+          timestampLabel: 'just now',
+        },
+        ...state.session.timeline,
+      ],
+    },
+  };
+}
+
+export function promoteIdeaToBacklog(
+  state: TwitchGrowthState,
+  ideaId: string,
+): TwitchGrowthState {
+  const idea = state.ideas.find((item) => item.id === ideaId);
+  if (!idea || idea.promotedBacklogItemId) {
+    return state;
+  }
+
+  const backlogItem: BacklogItem = {
+    id: `backlog-${idea.id}`,
+    title: idea.title,
+    status: 'planned',
+    sourceIdeaId: idea.id,
+  };
+
+  return {
+    ...state,
+    ideas: state.ideas.map((item) =>
+      item.id === ideaId
+        ? {
+            ...item,
+            status: 'promoted',
+            promotedBacklogItemId: backlogItem.id,
+          }
+        : item,
+    ),
+    backlog: [backlogItem, ...state.backlog],
+  };
+}

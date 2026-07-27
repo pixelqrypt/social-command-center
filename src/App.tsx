@@ -8,6 +8,7 @@ import { Analytics } from '@/components/dashboard/Analytics';
 import { PostInteractionCenter } from '@/components/dashboard/PostInteractionCenter';
 import { AutomationDashboard } from '@/components/automation/AutomationDashboard';
 import { IpfsContentManager } from '@/components/ipfs/IpfsContentManager';
+import { TwitchGrowthDashboard } from '@/components/twitch/TwitchGrowthDashboard';
 
 function App() {
   const [connectedPlatforms, setConnectedPlatforms] = useState<Record<Platform, boolean>>({
@@ -39,9 +40,10 @@ function App() {
           <Tabs defaultValue="compose" className="w-full">
             <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
                <h2 className="text-2xl font-bold tracking-tight self-start md:self-center">Producer Tools</h2>
-               <TabsList className="grid w-full md:w-[600px] grid-cols-4">
+               <TabsList className="grid h-auto w-full grid-cols-3 md:w-[760px] md:grid-cols-6">
                  <TabsTrigger value="compose">Compose</TabsTrigger>
                  <TabsTrigger value="automation">Automation</TabsTrigger>
+                 <TabsTrigger value="twitch">Twitch Growth OS</TabsTrigger>
                  <TabsTrigger value="ipfs">IPFS Manager</TabsTrigger>
                  <TabsTrigger value="analytics">Analytics</TabsTrigger>
                  <TabsTrigger value="interact">Interact</TabsTrigger>
@@ -88,6 +90,10 @@ function App() {
 
             <TabsContent value="automation" className="space-y-6">
               <AutomationDashboard />
+            </TabsContent>
+
+            <TabsContent value="twitch" className="space-y-6">
+              <TwitchGrowthDashboard />
             </TabsContent>
 
             <TabsContent value="ipfs" className="space-y-6">

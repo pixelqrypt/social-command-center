@@ -17,4 +17,9 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByText('Producer Tools')).toBeDefined();
   });
+
+  it('renders the Twitch Growth OS tab in Producer Tools', () => {
+    render(<App />);
+    expect(screen.getByRole('tab', { name: 'Twitch Growth OS' })).toBeInTheDocument();
+  });
 });

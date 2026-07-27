@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Calendar } from '@/components/ui/calendar';
 import { Switch } from '@/components/ui/switch';
-import { Clock, Calendar as CalendarIcon, Check, Settings2, Share2 } from 'lucide-react';
+import { Clock, Check, Settings2, Share2 } from 'lucide-react';
 
 export function DistributionScheduler() {
   const [date, setDate] = useState<Date | undefined>(new Date());
