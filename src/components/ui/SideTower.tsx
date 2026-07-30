@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface SideTowerProps {
   side: 'left' | 'right';
   width?: number;
@@ -20,14 +18,6 @@ export function SideTower({
   const toothHeight = 160; 
   const centerX = width / 2;
   const radius = Math.floor(Math.min(width * 0.14, toothHeight * 0.085));
-  const insetX = Math.floor(width * 0.18);
-  const rowYs = [Math.floor(toothHeight * 0.48), Math.floor(toothHeight * 0.62)];
-  const rowStep = rowYs[1] - rowYs[0];
-  const bottomMargin = Math.floor(radius * 1.5);
-  const bottomRowY = Math.min(toothHeight - bottomMargin, rowYs[1] + 2 * rowStep);
-  const rowYsAll = [rowYs[0], rowYs[1], rowYs[1] + rowStep, bottomRowY];
-  const colXs = [insetX, centerX, width - insetX];
-  const topMargin = Math.floor(radius * 1.5);
   const redCenterY = Math.floor((2 * toothHeight) / 3);
   const clusterRadius = Math.floor(radius * 0.75);
   const spacing = Math.floor(clusterRadius * 2.1);

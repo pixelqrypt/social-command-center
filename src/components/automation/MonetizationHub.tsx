@@ -77,7 +77,7 @@ export function MonetizationHub() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="day" axisLine={false} tickLine={false} />
-                  <YAxis axisLine={false} tickLine={false} prefix="$" />
+                  <YAxis axisLine={false} tickLine={false} tickFormatter={(value) => `$${value}`} />
                   <Tooltip />
                   <Area type="monotone" dataKey="revenue" stroke="#16a34a" fillOpacity={1} fill="url(#colorRevenue)" />
                 </AreaChart>

@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface SectionDividerProps {
   topColor?: string;
   bottomColor?: string;

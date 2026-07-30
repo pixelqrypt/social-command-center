@@ -8,6 +8,7 @@ import { Analytics } from '@/components/dashboard/Analytics';
 import { PostInteractionCenter } from '@/components/dashboard/PostInteractionCenter';
 import { AutomationDashboard } from '@/components/automation/AutomationDashboard';
 import { IpfsContentManager } from '@/components/ipfs/IpfsContentManager';
+import { TwitchGrowthOS } from '@/components/twitch/TwitchGrowthOS';
 
 function App() {
   const [connectedPlatforms, setConnectedPlatforms] = useState<Record<Platform, boolean>>({
@@ -103,6 +104,8 @@ function App() {
             </TabsContent>
           </Tabs>
         </div>
+
+        <TwitchGrowthOS />
       </div>
     </div>
   )
