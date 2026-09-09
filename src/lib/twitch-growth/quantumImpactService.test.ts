@@ -43,12 +43,12 @@ describe('compareQuantumRanking', () => {
     expect(result[0]?.impact.optimizedRank).toBe(1);
   });
 
-  it('keeps candidates with unavailable optimization output ranked by baseline score', () => {
+  it('uses a baseline-only ranking run when any candidate lacks optimization output', () => {
     const result = compareQuantumRanking([
       {
         id: 'clip-a',
         headline: 'A',
-        baselineScore: 0.92,
+        baselineScore: 0.83,
         optimizedScore: null,
         signals: [
           {
@@ -63,8 +63,8 @@ describe('compareQuantumRanking', () => {
       {
         id: 'clip-b',
         headline: 'B',
-        baselineScore: 0.6,
-        optimizedScore: 0.7,
+        baselineScore: 0.91,
+        optimizedScore: 0.11,
         signals: [
           {
             name: 'cta_response_rate',
@@ -75,13 +75,28 @@ describe('compareQuantumRanking', () => {
           },
         ],
       },
+      {
+        id: 'clip-c',
+        headline: 'C',
+        baselineScore: 0.72,
+        optimizedScore: 0.99,
+        signals: [
+          {
+            name: 'viewer_retention',
+            value: 7,
+            weight: 0.6,
+            direction: 'up',
+            explanation: 'viewers stayed through the payoff',
+          },
+        ],
+      },
     ]);
 
-    expect(result.map((item) => item.candidateId)).toEqual(['clip-a', 'clip-b']);
-    expect(result[0]?.impact.baselineRank).toBe(1);
-    expect(result[0]?.impact.optimizedRank).toBe(1);
-    expect(result[0]?.impact.primaryDriver).toBe('baseline_score');
-    expect(result[0]?.impact.explanation).toMatch(/optimization data was unavailable/i);
+    expect(result.map((item) => item.candidateId)).toEqual(['clip-b', 'clip-a', 'clip-c']);
+    expect(result.map((item) => item.impact.baselineRank)).toEqual([1, 2, 3]);
+    expect(result.map((item) => item.impact.optimizedRank)).toEqual([1, 2, 3]);
+    expect(result.every((item) => item.impact.primaryDriver === 'baseline_score')).toBe(true);
+    expect(result[0]?.impact.explanation).toContain('Quantum Impact unavailable');
   });
 
   it('uses signal direction and explanation for more honest ranking copy', () => {

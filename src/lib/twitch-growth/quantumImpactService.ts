@@ -13,23 +13,20 @@ type QuantumRankingCandidate = Pick<
   optimizedScore?: number | null;
 };
 
-function getComparableOptimizedScore(candidate: QuantumRankingCandidate): number {
-  return typeof candidate.optimizedScore === 'number'
-    ? candidate.optimizedScore
-    : candidate.baselineScore;
-}
-
 function formatSignalName(name: string): string {
   return name.replaceAll('_', ' ');
 }
 
-function describePrimarySignal(candidate: QuantumRankingCandidate): {
+function describePrimarySignal(
+  candidate: QuantumRankingCandidate,
+  isBaselineOnlyRun: boolean,
+): {
   primaryDriver: string;
   explanation: string;
 } {
   const primarySignal = [...candidate.signals].sort((a, b) => b.weight - a.weight)[0];
 
-  if (typeof candidate.optimizedScore !== 'number') {
+  if (isBaselineOnlyRun) {
     const fallbackExplanation = primarySignal
       ? `Observed ${formatSignalName(primarySignal.name)} ${
           primarySignal.direction === 'up' ? 'increased' : 'decreased'
@@ -38,7 +35,7 @@ function describePrimarySignal(candidate: QuantumRankingCandidate): {
 
     return {
       primaryDriver: 'baseline_score',
-      explanation: `Optimization data was unavailable, so baseline score determined the ranking. ${fallbackExplanation}`,
+      explanation: `Quantum Impact unavailable. Baseline score determined the ranking. ${fallbackExplanation}`,
     };
   }
 
@@ -60,14 +57,17 @@ function describePrimarySignal(candidate: QuantumRankingCandidate): {
 export function compareQuantumRanking(
   candidates: QuantumRankingCandidate[],
 ): RankedQuantumCandidate[] {
-  const baselineOrder = [...candidates].sort((a, b) => b.baselineScore - a.baselineScore);
-  const optimizedOrder = [...candidates].sort(
-    (a, b) => getComparableOptimizedScore(b) - getComparableOptimizedScore(a),
+  const isBaselineOnlyRun = candidates.some(
+    (candidate) => typeof candidate.optimizedScore !== 'number',
   );
+  const baselineOrder = [...candidates].sort((a, b) => b.baselineScore - a.baselineScore);
+  const rankedOrder = isBaselineOnlyRun
+    ? baselineOrder
+    : [...candidates].sort((a, b) => (b.optimizedScore ?? 0) - (a.optimizedScore ?? 0));
 
-  return optimizedOrder.map((candidate, optimizedIndex) => {
+  return rankedOrder.map((candidate, optimizedIndex) => {
     const baselineIndex = baselineOrder.findIndex((item) => item.id === candidate.id);
-    const impactDetails = describePrimarySignal(candidate);
+    const impactDetails = describePrimarySignal(candidate, isBaselineOnlyRun);
 
     return {
       candidateId: candidate.id,
