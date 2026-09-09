@@ -32,7 +32,12 @@ describe('buildClipDrafts', () => {
       isCompound: true,
       lifecycleStatus: 'draft',
     });
-    expect(compoundDraft?.title).toContain('Breakthrough');
+    expect(compoundDraft?.title).toBe(
+      'Checkout copy breakthrough + Chat hype burst after demo reveal',
+    );
+    expect(compoundDraft?.caption).toBe(
+      'Stitches checkout copy breakthrough into chat hype burst after demo reveal for a stronger payoff arc.',
+    );
   });
 
   it('selects the best two candidates explicitly for a compound draft when three or more are available', () => {
@@ -54,12 +59,18 @@ describe('buildClipDrafts', () => {
     const compoundDraft = drafts.find((draft) => draft.isCompound);
 
     expect(compoundDraft?.candidateIds).toEqual([
-      'clip-closing-offer-surge',
       'clip-breakthrough-checkout',
+      'clip-closing-offer-surge',
     ]);
     expect(compoundDraft?.candidateIds).not.toEqual([
       'clip-chat-hype-burst',
       'clip-breakthrough-checkout',
     ]);
+    expect(compoundDraft?.title).toBe(
+      'Checkout copy breakthrough + Closing offer surge',
+    );
+    expect(compoundDraft?.caption).toBe(
+      'Stitches checkout copy breakthrough into closing offer surge for a stronger payoff arc.',
+    );
   });
 });

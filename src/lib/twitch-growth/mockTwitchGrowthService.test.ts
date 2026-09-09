@@ -40,17 +40,41 @@ describe('mockTwitchGrowthService', () => {
     const state = createMockTwitchGrowthState();
 
     const nextState = approveClipCandidate(state, 'clip-breakthrough-checkout');
+    const approvedCandidate = nextState.queuedClipCandidates.find(
+      (candidate) => candidate.id === 'clip-breakthrough-checkout',
+    );
+    const untouchedCandidate = nextState.queuedClipCandidates.find(
+      (candidate) => candidate.id === 'clip-chat-hype-burst',
+    );
 
-    expect(nextState.queuedClipCandidates[0]?.reviewStatus).toBe('approved');
-    expect(nextState.queuedClipCandidates[1]?.reviewStatus).toBe('pending_review');
+    expect(approvedCandidate?.reviewStatus).toBe('approved');
+    expect(untouchedCandidate?.reviewStatus).toBe('pending_review');
   });
 
   it('marks a clip candidate as rejected', () => {
     const state = createMockTwitchGrowthState();
 
     const nextState = rejectClipCandidate(state, 'clip-chat-hype-burst');
+    const rejectedCandidate = nextState.queuedClipCandidates.find(
+      (candidate) => candidate.id === 'clip-chat-hype-burst',
+    );
+    const untouchedCandidate = nextState.queuedClipCandidates.find(
+      (candidate) => candidate.id === 'clip-breakthrough-checkout',
+    );
 
-    expect(nextState.queuedClipCandidates[1]?.reviewStatus).toBe('rejected');
-    expect(nextState.queuedClipCandidates[0]?.reviewStatus).toBe('pending_review');
+    expect(rejectedCandidate?.reviewStatus).toBe('rejected');
+    expect(untouchedCandidate?.reviewStatus).toBe('pending_review');
+  });
+
+  it('deep-clones queued candidate signals for each mocked state snapshot', () => {
+    const initialState = createMockTwitchGrowthState();
+
+    initialState.queuedClipCandidates[0].signals[0].explanation = 'mutated in test';
+
+    const freshState = createMockTwitchGrowthState();
+
+    expect(freshState.queuedClipCandidates[0].signals[0].explanation).toBe(
+      'click activity surged',
+    );
   });
 });

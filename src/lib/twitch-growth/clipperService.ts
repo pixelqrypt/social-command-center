@@ -34,6 +34,18 @@ function selectCompoundCandidates(candidates: ClipCandidate[]): ClipCandidate[] 
     .slice(0, 2);
 }
 
+function orderCompoundNarrative(selectedPair: ClipCandidate[]): ClipCandidate[] {
+  return [...selectedPair].sort((left, right) => left.timestampStartSec - right.timestampStartSec);
+}
+
+function buildCompoundTitle(selectedPair: ClipCandidate[]): string {
+  return `${selectedPair[0].headline} + ${selectedPair[1].headline}`;
+}
+
+function buildCompoundCaption(selectedPair: ClipCandidate[]): string {
+  return `Stitches ${selectedPair[0].headline.toLowerCase()} into ${selectedPair[1].headline.toLowerCase()} for a stronger payoff arc.`;
+}
+
 export function buildClipDrafts(candidates: ClipCandidate[]): ClipDraft[] {
   const singleDrafts = candidates.map(createSingleDraft);
 
@@ -41,13 +53,15 @@ export function buildClipDrafts(candidates: ClipCandidate[]): ClipDraft[] {
     return singleDrafts;
   }
 
+  const selectedPair = orderCompoundNarrative(selectCompoundCandidates(candidates));
+
   return [
     ...singleDrafts,
     {
       id: 'draft-compound-story',
-      candidateIds: selectCompoundCandidates(candidates).map((candidate) => candidate.id),
-      title: 'Breakthrough To Hype Reaction',
-      caption: 'Stitches the setup and payoff moments into one narrative.',
+      candidateIds: selectedPair.map((candidate) => candidate.id),
+      title: buildCompoundTitle(selectedPair),
+      caption: buildCompoundCaption(selectedPair),
       ctaText: 'Catch the full live build sequence on PixelQrypt.',
       isCompound: true,
       lifecycleStatus: 'draft',

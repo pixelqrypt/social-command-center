@@ -196,7 +196,7 @@ Suggested fields:
 - `baselineRank`
 - `optimizedRank`
 - `delta`
-- `primaryDriver`
+- `topObservedSignal`
 - `explanation`
 
 ## Service Design

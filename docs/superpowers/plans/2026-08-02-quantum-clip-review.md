@@ -30,8 +30,10 @@
   - add a new `Quantum Clip Review` tab and safe review-facing copy
 - Modify: `src/components/twitch/TwitchGrowthDashboard.test.tsx`
   - add UI coverage for the new tab and approval flows
+- Create: `src/types/twitch-growth.test.ts`
+  - unit coverage for clip-domain type contracts
 - Create: `src/lib/twitch-growth/clipperService.test.ts`
-  - unit coverage for clip draft generation
+  - unit coverage for clip draft generation once the service exists
 - Create: `src/lib/twitch-growth/quantumImpactService.test.ts`
   - unit coverage for optimized ranking output
 - Modify: `src/lib/twitch-growth/mockTwitchGrowthService.test.ts`
@@ -41,16 +43,33 @@
 
 **Files:**
 - Modify: `src/types/twitch-growth.ts`
-- Test: `src/lib/twitch-growth/clipperService.test.ts`
+- Test: `src/types/twitch-growth.test.ts`
 
 - [ ] **Step 1: Write the failing type-driven test**
 
 ```ts
 import { describe, expect, it } from 'vitest';
 
-import type { ClipCandidate, ClipDraft, QuantumImpactSummary } from '@/types/twitch-growth';
+import type {
+  ClipCandidate,
+  ClipDraft,
+  ClipLifecycleStatus,
+  ClipReviewStatus,
+  ClipSourceType,
+  QuantumImpactSummary,
+} from '@/types/twitch-growth';
 
 describe('twitch clip domain types', () => {
+  it('exposes the expected clip lifecycle unions', () => {
+    const reviewStatus: ClipReviewStatus = 'pending_review';
+    const lifecycleStatus: ClipLifecycleStatus = 'ready_for_review';
+    const sourceType: ClipSourceType = 'chat_spike';
+
+    expect(reviewStatus).toBe('pending_review');
+    expect(lifecycleStatus).toBe('ready_for_review');
+    expect(sourceType).toBe('chat_spike');
+  });
+
   it('supports a clip candidate, draft, and quantum impact summary shape', () => {
     const candidate: ClipCandidate = {
       id: 'clip-1',
@@ -73,14 +92,14 @@ describe('twitch clip domain types', () => {
       caption: 'The stream found the copy hook live.',
       ctaText: 'See the updated flow on PixelQrypt.',
       isCompound: false,
-      publishStatus: 'draft',
+      lifecycleStatus: 'ready_for_review',
     };
 
     const impact: QuantumImpactSummary = {
       baselineRank: 4,
       optimizedRank: 1,
       delta: 3,
-      primaryDriver: 'cta_response_rate',
+      topObservedSignal: 'cta_response_rate',
       explanation: 'Optimization favored sustained CTA momentum over raw chat burst.',
     };
 
@@ -93,14 +112,18 @@ describe('twitch clip domain types', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `npm test -- src/lib/twitch-growth/clipperService.test.ts`
+Run: `npm test -- src/types/twitch-growth.test.ts`
 Expected: FAIL with missing exported types from `src/types/twitch-growth.ts`
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```ts
 export type ClipReviewStatus = 'pending_review' | 'approved' | 'rejected' | 'needs_edit';
-export type ClipPublishStatus = 'draft' | 'approved' | 'rejected';
+export type ClipLifecycleStatus =
+  | 'draft'
+  | 'ready_for_review'
+  | 'scheduled'
+  | 'published';
 export type ClipSourceType =
   | 'chat_spike'
   | 'sentiment_shift'
@@ -137,27 +160,27 @@ export interface ClipDraft {
   caption: string;
   ctaText: string;
   isCompound: boolean;
-  publishStatus: ClipPublishStatus;
+  lifecycleStatus: ClipLifecycleStatus;
 }
 
 export interface QuantumImpactSummary {
   baselineRank: number;
   optimizedRank: number;
   delta: number;
-  primaryDriver: string;
+  topObservedSignal: string;
   explanation: string;
 }
 ```
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `npm test -- src/lib/twitch-growth/clipperService.test.ts`
+Run: `npm test -- src/types/twitch-growth.test.ts`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/types/twitch-growth.ts src/lib/twitch-growth/clipperService.test.ts
+git add src/types/twitch-growth.ts src/types/twitch-growth.test.ts
 git commit -m "feat(twitch): add quantum clip domain types"
 ```
 
@@ -166,6 +189,8 @@ git commit -m "feat(twitch): add quantum clip domain types"
 **Files:**
 - Create: `src/lib/twitch-growth/quantumImpactService.ts`
 - Create: `src/lib/twitch-growth/quantumImpactService.test.ts`
+- Modify: `src/types/twitch-growth.ts`
+- Modify: `src/types/twitch-growth.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -194,7 +219,7 @@ describe('compareQuantumRanking', () => {
     ]);
 
     expect(result[0]?.candidateId).toBe('clip-b');
-    expect(result[0]?.impact.primaryDriver).toBe('cta_response_rate');
+    expect(result[0]?.impact.topObservedSignal).toBe('cta_response_rate');
     expect(result[0]?.impact.baselineRank).toBe(2);
     expect(result[0]?.impact.optimizedRank).toBe(1);
   });
@@ -222,7 +247,12 @@ export function compareQuantumRanking(candidates: Pick<
   'id' | 'headline' | 'baselineScore' | 'optimizedScore' | 'signals'
 >[]): RankedQuantumCandidate[] {
   const baselineOrder = [...candidates].sort((a, b) => b.baselineScore - a.baselineScore);
-  const optimizedOrder = [...candidates].sort((a, b) => b.optimizedScore - a.optimizedScore);
+  const isBaselineOnlyRun = candidates.some(
+    (candidate) => typeof candidate.optimizedScore !== 'number',
+  );
+  const optimizedOrder = isBaselineOnlyRun
+    ? baselineOrder
+    : [...candidates].sort((a, b) => b.optimizedScore - a.optimizedScore);
 
   return optimizedOrder.map((candidate, optimizedIndex) => {
     const baselineIndex = baselineOrder.findIndex((item) => item.id === candidate.id);
@@ -235,25 +265,43 @@ export function compareQuantumRanking(candidates: Pick<
         baselineRank: baselineIndex + 1,
         optimizedRank: optimizedIndex + 1,
         delta: baselineIndex - optimizedIndex,
-        primaryDriver: primarySignal?.name ?? 'baseline_score',
-        explanation: primarySignal
-          ? `Optimization emphasized ${primarySignal.name.replaceAll('_', ' ')}.`
-          : 'Optimization matched baseline ranking.',
+        topObservedSignal: primarySignal?.name ?? 'baseline_score',
+        explanation: isBaselineOnlyRun
+          ? `Quantum Impact unavailable. Baseline score determined the ranking.${primarySignal ? ` Top observed signal: ${primarySignal.name.replaceAll('_', ' ')}.` : ''}`
+          : primarySignal
+            ? `Optimization changed the ranking. Top observed signal: ${primarySignal.name.replaceAll('_', ' ')}.`
+            : 'Optimization matched baseline ranking.',
       },
     };
   });
 }
 ```
 
+```ts
+export interface ClipCandidate {
+  id: string;
+  timestampStartSec: number;
+  timestampEndSec: number;
+  sourceType: ClipSourceType;
+  baselineScore: number;
+  optimizedScore: number | null;
+  confidence: number;
+  headline: string;
+  reasonSummary: string;
+  reviewStatus: ClipReviewStatus;
+  signals: ClipCandidateSignal[];
+}
+```
+
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `npm test -- src/lib/twitch-growth/quantumImpactService.test.ts`
+Run: `npm test -- src/lib/twitch-growth/quantumImpactService.test.ts src/types/twitch-growth.test.ts`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/lib/twitch-growth/quantumImpactService.ts src/lib/twitch-growth/quantumImpactService.test.ts
+git add src/lib/twitch-growth/quantumImpactService.ts src/lib/twitch-growth/quantumImpactService.test.ts src/types/twitch-growth.ts src/types/twitch-growth.test.ts
 git commit -m "feat(twitch): add quantum impact ranking helper"
 ```
 
@@ -264,6 +312,7 @@ git commit -m "feat(twitch): add quantum impact ranking helper"
 - Modify: `src/lib/twitch-growth/mockTwitchGrowthService.test.ts`
 - Create: `src/lib/twitch-growth/clipperService.ts`
 - Modify: `src/types/twitch-growth.ts`
+- Modify: `src/types/twitch-growth.test.ts`
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -282,12 +331,13 @@ describe('clip review mutations', () => {
     const state = createMockTwitchGrowthState();
     const updated = approveClipCandidate(state, 'clip-breakthrough-checkout');
 
-    expect(updated.clips[0]?.reviewStatus).toBe('approved');
+    const approved = updated.queuedClipCandidates.find((clip) => clip.id === 'clip-breakthrough-checkout');
+    expect(approved?.reviewStatus).toBe('approved');
   });
 
   it('derives a compound clip draft when two candidates are passed in', () => {
     const state = createMockTwitchGrowthState();
-    const drafts = buildClipDrafts(state.clips.slice(0, 2));
+    const drafts = buildClipDrafts(state.queuedClipCandidates.slice(0, 2));
 
     expect(drafts[1]?.isCompound).toBe(true);
     expect(drafts[1]?.candidateIds).toEqual([
@@ -301,7 +351,7 @@ describe('clip review mutations', () => {
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `npm test -- src/lib/twitch-growth/mockTwitchGrowthService.test.ts src/lib/twitch-growth/clipperService.test.ts`
-Expected: FAIL because `clips`, `approveClipCandidate`, and `buildClipDrafts` do not exist
+Expected: FAIL because `queuedClipCandidates`, `approveClipCandidate`, and `buildClipDrafts` do not exist
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -343,7 +393,7 @@ const initialClipCandidates: ClipCandidate[] = [
 export function approveClipCandidate(state: TwitchGrowthState, clipId: string): TwitchGrowthState {
   return {
     ...state,
-    clips: state.clips.map((clip) =>
+    queuedClipCandidates: state.queuedClipCandidates.map((clip) =>
       clip.id === clipId ? { ...clip, reviewStatus: 'approved' } : clip,
     ),
   };
@@ -352,7 +402,7 @@ export function approveClipCandidate(state: TwitchGrowthState, clipId: string): 
 export function rejectClipCandidate(state: TwitchGrowthState, clipId: string): TwitchGrowthState {
   return {
     ...state,
-    clips: state.clips.map((clip) =>
+    queuedClipCandidates: state.queuedClipCandidates.map((clip) =>
       clip.id === clipId ? { ...clip, reviewStatus: 'rejected' } : clip,
     ),
   };
@@ -366,21 +416,29 @@ export function buildClipDrafts(candidates: ClipCandidate[]): ClipDraft[] {
     caption: candidate.reasonSummary,
     ctaText: 'Watch the full build on PixelQrypt.',
     isCompound: false,
-    publishStatus: 'draft',
+    lifecycleStatus: 'draft',
   }));
 
   if (candidates.length < 2) return singleDrafts;
+
+  const selectedPair = [...candidates]
+    .sort(
+      (left, right) =>
+        (right.optimizedScore ?? right.baselineScore) - (left.optimizedScore ?? left.baselineScore),
+    )
+    .slice(0, 2)
+    .sort((left, right) => left.timestampStartSec - right.timestampStartSec);
 
   return [
     ...singleDrafts,
     {
       id: 'draft-compound-story',
-      candidateIds: candidates.slice(0, 2).map((candidate) => candidate.id),
-      title: 'Breakthrough To Hype Reaction',
-      caption: 'Stitches the setup and payoff moments into one narrative.',
+      candidateIds: selectedPair.map((candidate) => candidate.id),
+      title: `${selectedPair[0].headline} + ${selectedPair[1].headline}`,
+      caption: `Stitches ${selectedPair[0].headline.toLowerCase()} into ${selectedPair[1].headline.toLowerCase()} for a stronger payoff arc.`,
       ctaText: 'Catch the full live build sequence on PixelQrypt.',
       isCompound: true,
-      publishStatus: 'draft',
+      lifecycleStatus: 'draft',
     },
   ];
 }
@@ -394,7 +452,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/lib/twitch-growth/mockTwitchGrowthService.ts src/lib/twitch-growth/mockTwitchGrowthService.test.ts src/lib/twitch-growth/clipperService.ts src/types/twitch-growth.ts
+git add src/lib/twitch-growth/mockTwitchGrowthService.ts src/lib/twitch-growth/mockTwitchGrowthService.test.ts src/lib/twitch-growth/clipperService.ts src/types/twitch-growth.ts src/types/twitch-growth.test.ts
 git commit -m "feat(twitch): add mocked quantum clip review state"
 ```
 
@@ -572,7 +630,7 @@ git commit -m "feat(twitch): wire quantum clip review into dashboard"
 
 - [ ] **Step 1: Run focused Twitch tests**
 
-Run: `npm test -- src/components/twitch/TwitchGrowthDashboard.test.tsx src/lib/twitch-growth/mockTwitchGrowthService.test.ts src/lib/twitch-growth/clipperService.test.ts src/lib/twitch-growth/quantumImpactService.test.ts`
+Run: `npm test -- src/components/twitch/TwitchGrowthDashboard.test.tsx src/lib/twitch-growth/mockTwitchGrowthService.test.ts src/lib/twitch-growth/clipperService.test.ts src/lib/twitch-growth/quantumImpactService.test.ts src/types/twitch-growth.test.ts`
 Expected: PASS
 
 - [ ] **Step 2: Run full test suite**
@@ -609,6 +667,6 @@ git commit -m "test(twitch): verify quantum clip review slice"
 ## Type Consistency Check
 
 - `ClipCandidate.reviewStatus` uses `pending_review | approved | rejected | needs_edit`
-- `ClipDraft.publishStatus` uses `draft | approved | rejected`
+- `ClipDraft.lifecycleStatus` uses `draft | ready_for_review | scheduled | published`
 - `compareQuantumRanking()` returns `RankedQuantumCandidate`
 - UI tasks refer to the same type and function names introduced in earlier tasks
