@@ -7,6 +7,7 @@ import type {
   ClipReviewStatus,
   ClipSourceType,
   QuantumImpactSummary,
+  TwitchGrowthState,
 } from '@/types/twitch-growth';
 
 type Assert<T extends true> = T;
@@ -42,6 +43,12 @@ describe('twitch clip domain types', () => {
       true;
 
     expect(optimizedScoreContract).toBe(true);
+  });
+
+  it('adds mocked clip candidates onto the shared Twitch growth state contract', () => {
+    const clipsContract: Assert<IsExact<TwitchGrowthState['clips'], ClipCandidate[]>> = true;
+
+    expect(clipsContract).toBe(true);
   });
 
   it('supports a clip candidate, draft, and quantum impact summary shape', () => {

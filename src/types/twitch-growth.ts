@@ -108,5 +108,6 @@ export interface TwitchGrowthState {
   campaigns: CtaCampaign[];
   ideas: CommunityIdea[];
   backlog: BacklogItem[];
+  clips: ClipCandidate[];
   mobileQuickActions: MobileQuickAction[];
 }

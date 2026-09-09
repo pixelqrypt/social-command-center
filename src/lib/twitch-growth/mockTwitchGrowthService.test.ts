@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  approveClipCandidate,
   createMockTwitchGrowthState,
   launchCampaign,
   promoteIdeaToBacklog,
+  rejectClipCandidate,
 } from './mockTwitchGrowthService';
 
 describe('mockTwitchGrowthService', () => {
@@ -32,5 +34,23 @@ describe('mockTwitchGrowthService', () => {
       sourceIdeaId: 'idea-gallery-filters',
       status: 'planned',
     });
+  });
+
+  it('marks a clip candidate as approved', () => {
+    const state = createMockTwitchGrowthState();
+
+    const nextState = approveClipCandidate(state, 'clip-breakthrough-checkout');
+
+    expect(nextState.clips[0]?.reviewStatus).toBe('approved');
+    expect(nextState.clips[1]?.reviewStatus).toBe('pending_review');
+  });
+
+  it('marks a clip candidate as rejected', () => {
+    const state = createMockTwitchGrowthState();
+
+    const nextState = rejectClipCandidate(state, 'clip-chat-hype-burst');
+
+    expect(nextState.clips[1]?.reviewStatus).toBe('rejected');
+    expect(nextState.clips[0]?.reviewStatus).toBe('pending_review');
   });
 });

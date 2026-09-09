@@ -1,5 +1,6 @@
 import {
   BacklogItem,
+  ClipCandidate,
   CtaCampaign,
   TwitchGrowthState,
 } from '@/types/twitch-growth';
@@ -24,6 +25,58 @@ const initialCampaigns: CtaCampaign[] = [
     launchCount: 0,
     clickCount: 11,
     conversionNote: 'Best after showing recent builds',
+  },
+];
+
+const initialClipCandidates: ClipCandidate[] = [
+  {
+    id: 'clip-breakthrough-checkout',
+    timestampStartSec: 512,
+    timestampEndSec: 548,
+    sourceType: 'cta_burst',
+    baselineScore: 0.74,
+    optimizedScore: 0.92,
+    confidence: 0.81,
+    headline: 'Checkout copy breakthrough',
+    reasonSummary: 'CTA clicks and repeat hype messages rose together.',
+    reviewStatus: 'pending_review',
+    signals: [
+      {
+        name: 'cta_response_rate',
+        value: 9.1,
+        weight: 0.82,
+        direction: 'up',
+        explanation: 'click activity surged',
+      },
+      {
+        name: 'chat_velocity',
+        value: 8.4,
+        weight: 0.58,
+        direction: 'up',
+        explanation: 'chat accelerated',
+      },
+    ],
+  },
+  {
+    id: 'clip-chat-hype-burst',
+    timestampStartSec: 603,
+    timestampEndSec: 636,
+    sourceType: 'chat_spike',
+    baselineScore: 0.71,
+    optimizedScore: 0.88,
+    confidence: 0.76,
+    headline: 'Chat hype burst after demo reveal',
+    reasonSummary: 'Emoji burst and repeat reactions created a second peak.',
+    reviewStatus: 'pending_review',
+    signals: [
+      {
+        name: 'emoji_burst_density',
+        value: 8.8,
+        weight: 0.71,
+        direction: 'up',
+        explanation: 'emoji clusters spiked',
+      },
+    ],
   },
 ];
 
@@ -83,6 +136,7 @@ export function createMockTwitchGrowthState(): TwitchGrowthState {
         sourceIdeaId: 'idea-archived-proof',
       },
     ],
+    clips: initialClipCandidates.map((clip) => ({ ...clip, signals: [...clip.signals] })),
     mobileQuickActions: [
       {
         id: 'mobile-launch-cta',
@@ -164,4 +218,31 @@ export function promoteIdeaToBacklog(
     ),
     backlog: [backlogItem, ...state.backlog],
   };
+}
+
+function updateClipReviewStatus(
+  state: TwitchGrowthState,
+  clipId: string,
+  reviewStatus: ClipCandidate['reviewStatus'],
+): TwitchGrowthState {
+  return {
+    ...state,
+    clips: state.clips.map((clip) =>
+      clip.id === clipId ? { ...clip, reviewStatus } : clip,
+    ),
+  };
+}
+
+export function approveClipCandidate(
+  state: TwitchGrowthState,
+  clipId: string,
+): TwitchGrowthState {
+  return updateClipReviewStatus(state, clipId, 'approved');
+}
+
+export function rejectClipCandidate(
+  state: TwitchGrowthState,
+  clipId: string,
+): TwitchGrowthState {
+  return updateClipReviewStatus(state, clipId, 'rejected');
 }
