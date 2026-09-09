@@ -37,24 +37,24 @@ function describePrimarySignal(
   optimizedRank: number,
   isBaselineOnlyRun: boolean,
 ): {
-  primaryDriver: string;
+  topObservedSignal: string;
   explanation: string;
 } {
   if (isBaselineOnlyRun) {
     return {
-      primaryDriver: 'baseline_score',
+      topObservedSignal: 'baseline_score',
       explanation: `Quantum Impact unavailable. Baseline fallback kept this candidate at baseline rank ${baselineRank}.`,
     };
   }
 
-  const primaryDriver = getPrimarySignalName(candidate) ?? 'baseline_score';
+  const topObservedSignal = getPrimarySignalName(candidate) ?? 'baseline_score';
   const movementExplanation =
     optimizedRank === baselineRank
       ? `Candidate stayed at rank ${baselineRank} in both baseline and optimized orderings.`
       : `Candidate moved from baseline rank ${baselineRank} to optimized rank ${optimizedRank}.`;
 
   return {
-    primaryDriver,
+    topObservedSignal,
     explanation: `${movementExplanation} ${describeObservedSignal(candidate)}`,
   };
 }
@@ -88,7 +88,7 @@ export function compareQuantumRanking(
         baselineRank,
         optimizedRank,
         delta: baselineIndex - optimizedIndex,
-        primaryDriver: impactDetails.primaryDriver,
+        topObservedSignal: impactDetails.topObservedSignal,
         explanation: isBaselineOnlyRun
           ? `${impactDetails.explanation} ${describeObservedSignal(candidate)}`
           : impactDetails.explanation,

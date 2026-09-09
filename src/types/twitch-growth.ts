@@ -99,7 +99,7 @@ export interface QuantumImpactSummary {
   baselineRank: number;
   optimizedRank: number;
   delta: number;
-  primaryDriver: string;
+  topObservedSignal: string;
   explanation: string;
 }
 

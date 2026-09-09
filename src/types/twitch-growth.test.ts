@@ -81,7 +81,7 @@ describe('twitch clip domain types', () => {
       baselineRank: 4,
       optimizedRank: 1,
       delta: 3,
-      primaryDriver: 'cta_response_rate',
+      topObservedSignal: 'cta_response_rate',
       explanation: 'Candidate moved from baseline rank 4 to optimized rank 1. Top observed signal was cta response rate.',
     } satisfies QuantumImpactSummary;
 
