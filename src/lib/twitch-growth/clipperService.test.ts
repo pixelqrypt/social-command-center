@@ -1,9 +1,11 @@
+import { execFileSync } from 'node:child_process';
+
 import { describe, expect, it } from 'vitest';
 
 import type {
   ClipCandidate,
   ClipDraft,
-  ClipLifecycleStatus,
+  ClipPublishStatus,
   ClipReviewStatus,
   ClipSourceType,
   QuantumImpactSummary,
@@ -15,15 +17,14 @@ type IsExact<A, B> =
     ? ((<T>() => T extends B ? 1 : 2) extends (<T>() => T extends A ? 1 : 2) ? true : false)
     : false;
 
-describe('twitch growth clip domain types', () => {
-  it('keeps review states and lifecycle states as separate exact unions', () => {
+describe('twitch clip domain types', () => {
+  it('keeps review, publish, and source unions aligned with the Task 1 contract', () => {
     const reviewStatusContract: Assert<
       IsExact<ClipReviewStatus, 'pending_review' | 'approved' | 'rejected' | 'needs_edit'>
     > = true;
 
-    const lifecycleStatusContract: Assert<
-      IsExact<ClipLifecycleStatus, 'draft' | 'ready_for_review' | 'scheduled' | 'published'>
-    > = true;
+    const publishStatusContract: Assert<IsExact<ClipPublishStatus, 'draft' | 'approved' | 'rejected'>> =
+      true;
 
     const sourceTypeContract: Assert<
       IsExact<
@@ -33,11 +34,11 @@ describe('twitch growth clip domain types', () => {
     > = true;
 
     expect(reviewStatusContract).toBe(true);
-    expect(lifecycleStatusContract).toBe(true);
+    expect(publishStatusContract).toBe(true);
     expect(sourceTypeContract).toBe(true);
   });
 
-  it('supports a linked clip review fixture with typed signals and impact summary', () => {
+  it('supports a linked clip candidate, draft, and quantum impact summary shape', () => {
     const candidate = {
       id: 'clip-1',
       timestampStartSec: 120,
@@ -67,7 +68,7 @@ describe('twitch growth clip domain types', () => {
       caption: 'The stream found the copy hook live.',
       ctaText: 'See the updated flow on PixelQrypt.',
       isCompound: false,
-      lifecycleStatus: 'ready_for_review',
+      publishStatus: 'draft',
     } satisfies ClipDraft;
 
     const impact = {
@@ -83,8 +84,18 @@ describe('twitch growth clip domain types', () => {
       direction: 'up',
     });
     expect(draft.candidateIds).toContain(candidate.id);
-    expect(draft.lifecycleStatus).toBe('ready_for_review');
+    expect(draft.publishStatus).toBe('draft');
     expect(impact.optimizedRank).toBeLessThan(impact.baselineRank);
     expect(impact.delta).toBe(3);
+  });
+
+  it('type-checks against the current Task 1 contract', () => {
+    expect(() =>
+      execFileSync('npx', ['tsc', '--noEmit', '--pretty', 'false'], {
+        cwd: process.cwd(),
+        stdio: 'pipe',
+        encoding: 'utf8',
+      }),
+    ).not.toThrow();
   });
 });

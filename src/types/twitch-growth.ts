@@ -54,7 +54,7 @@ export interface MobileQuickAction {
 
 export type ClipReviewStatus = 'pending_review' | 'approved' | 'rejected' | 'needs_edit';
 
-export type ClipLifecycleStatus = 'draft' | 'ready_for_review' | 'scheduled' | 'published';
+export type ClipPublishStatus = 'draft' | 'approved' | 'rejected';
 
 export type ClipSourceType =
   | 'chat_spike'
@@ -92,7 +92,7 @@ export interface ClipDraft {
   caption: string;
   ctaText: string;
   isCompound: boolean;
-  lifecycleStatus: ClipLifecycleStatus;
+  publishStatus: ClipPublishStatus;
 }
 
 export interface QuantumImpactSummary {
