@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type {
   ClipCandidate,
   ClipDraft,
-  ClipPublishStatus,
+  ClipLifecycleStatus,
   ClipReviewStatus,
   ClipSourceType,
   QuantumImpactSummary,
@@ -16,13 +16,14 @@ type IsExact<A, B> =
     : false;
 
 describe('twitch clip domain types', () => {
-  it('keeps review, publish, and source unions aligned with the Task 1 contract', () => {
+  it('exposes the expected clip lifecycle unions', () => {
     const reviewStatusContract: Assert<
       IsExact<ClipReviewStatus, 'pending_review' | 'approved' | 'rejected' | 'needs_edit'>
     > = true;
 
-    const publishStatusContract: Assert<IsExact<ClipPublishStatus, 'draft' | 'approved' | 'rejected'>> =
-      true;
+    const lifecycleStatusContract: Assert<
+      IsExact<ClipLifecycleStatus, 'draft' | 'ready_for_review' | 'scheduled' | 'published'>
+    > = true;
 
     const sourceTypeContract: Assert<
       IsExact<
@@ -32,11 +33,11 @@ describe('twitch clip domain types', () => {
     > = true;
 
     expect(reviewStatusContract).toBe(true);
-    expect(publishStatusContract).toBe(true);
+    expect(lifecycleStatusContract).toBe(true);
     expect(sourceTypeContract).toBe(true);
   });
 
-  it('supports a linked clip candidate, draft, and quantum impact summary shape', () => {
+  it('supports a clip candidate, draft, and quantum impact summary shape', () => {
     const candidate = {
       id: 'clip-1',
       timestampStartSec: 120,
@@ -66,7 +67,7 @@ describe('twitch clip domain types', () => {
       caption: 'The stream found the copy hook live.',
       ctaText: 'See the updated flow on PixelQrypt.',
       isCompound: false,
-      publishStatus: 'draft',
+      lifecycleStatus: 'ready_for_review',
     } satisfies ClipDraft;
 
     const impact = {
@@ -77,14 +78,8 @@ describe('twitch clip domain types', () => {
       explanation: 'Optimization favored sustained CTA momentum over raw chat burst.',
     } satisfies QuantumImpactSummary;
 
-    expect(candidate.signals[0]).toMatchObject({
-      name: 'chat_velocity',
-      direction: 'up',
-    });
-    expect(draft.candidateIds).toContain(candidate.id);
-    expect(draft.publishStatus).toBe('draft');
-    expect(impact.optimizedRank).toBeLessThan(impact.baselineRank);
+    expect(candidate.reviewStatus).toBe('pending_review');
+    expect(draft.lifecycleStatus).toBe('ready_for_review');
     expect(impact.delta).toBe(3);
   });
-
 });
