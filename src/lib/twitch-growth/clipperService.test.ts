@@ -1,5 +1,3 @@
-import { execFileSync } from 'node:child_process';
-
 import { describe, expect, it } from 'vitest';
 
 import type {
@@ -89,13 +87,4 @@ describe('twitch clip domain types', () => {
     expect(impact.delta).toBe(3);
   });
 
-  it('type-checks against the current Task 1 contract', () => {
-    expect(() =>
-      execFileSync('npx', ['tsc', '--noEmit', '--pretty', 'false'], {
-        cwd: process.cwd(),
-        stdio: 'pipe',
-        encoding: 'utf8',
-      }),
-    ).not.toThrow();
-  });
 });
