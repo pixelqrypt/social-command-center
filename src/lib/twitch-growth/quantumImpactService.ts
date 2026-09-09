@@ -27,16 +27,8 @@ function describeObservedSignal(candidate: QuantumRankingCandidate): string {
   }: ${primarySignal.explanation}`;
 }
 
-function getRankMovementDriver(baselineRank: number, optimizedRank: number): string {
-  if (optimizedRank < baselineRank) {
-    return 'rank_gain';
-  }
-
-  if (optimizedRank > baselineRank) {
-    return 'rank_drop';
-  }
-
-  return 'rank_hold';
+function getPrimarySignalName(candidate: QuantumRankingCandidate): string | null {
+  return [...candidate.signals].sort((a, b) => b.weight - a.weight)[0]?.name ?? null;
 }
 
 function describePrimarySignal(
@@ -50,14 +42,14 @@ function describePrimarySignal(
 } {
   if (isBaselineOnlyRun) {
     return {
-      primaryDriver: 'baseline_fallback',
+      primaryDriver: 'baseline_score',
       explanation: `Quantum Impact unavailable. Baseline fallback kept this candidate at baseline rank ${baselineRank}.`,
     };
   }
 
-  const primaryDriver = getRankMovementDriver(baselineRank, optimizedRank);
+  const primaryDriver = getPrimarySignalName(candidate) ?? 'baseline_score';
   const movementExplanation =
-    primaryDriver === 'rank_hold'
+    optimizedRank === baselineRank
       ? `Candidate stayed at rank ${baselineRank} in both baseline and optimized orderings.`
       : `Candidate moved from baseline rank ${baselineRank} to optimized rank ${optimizedRank}.`;
 

@@ -38,10 +38,11 @@ describe('compareQuantumRanking', () => {
     ]);
 
     expect(result[0]?.candidateId).toBe('clip-b');
-    expect(result[0]?.impact.primaryDriver).toBe('rank_gain');
+    expect(result[0]?.impact.primaryDriver).toBe('cta_response_rate');
     expect(result[0]?.impact.baselineRank).toBe(2);
     expect(result[0]?.impact.optimizedRank).toBe(1);
     expect(result[0]?.impact.explanation).toContain('moved from baseline rank 2 to optimized rank 1');
+    expect(result[0]?.impact.explanation).toContain('Top observed signal was cta response rate');
   });
 
   it('uses a baseline-only ranking run when any candidate lacks optimization output', () => {
@@ -96,9 +97,10 @@ describe('compareQuantumRanking', () => {
     expect(result.map((item) => item.candidateId)).toEqual(['clip-b', 'clip-a', 'clip-c']);
     expect(result.map((item) => item.impact.baselineRank)).toEqual([1, 2, 3]);
     expect(result.map((item) => item.impact.optimizedRank)).toEqual([1, 2, 3]);
-    expect(result.every((item) => item.impact.primaryDriver === 'baseline_fallback')).toBe(true);
+    expect(result.every((item) => item.impact.primaryDriver === 'baseline_score')).toBe(true);
     expect(result[0]?.impact.explanation).toContain('Quantum Impact unavailable');
     expect(result[0]?.impact.explanation).toContain('baseline rank 1');
+    expect(result[0]?.impact.explanation).toContain('Top observed signal');
   });
 
   it('uses signal direction and explanation for more honest ranking copy', () => {
@@ -136,7 +138,7 @@ describe('compareQuantumRanking', () => {
     ]);
 
     expect(result[0]?.candidateId).toBe('clip-a');
-    expect(result[0]?.impact.primaryDriver).toBe('rank_gain');
+    expect(result[0]?.impact.primaryDriver).toBe('viewer_retention');
     expect(result[0]?.impact.explanation).toContain('moved from baseline rank 2 to optimized rank 1');
     expect(result[0]?.impact.explanation).toContain('Top observed signal was viewer retention');
     expect(result[0]?.impact.explanation).toContain('decreased');

@@ -81,8 +81,8 @@ describe('twitch clip domain types', () => {
       baselineRank: 4,
       optimizedRank: 1,
       delta: 3,
-      primaryDriver: 'rank_gain',
-      explanation: 'Candidate moved from baseline rank 4 to optimized rank 1.',
+      primaryDriver: 'cta_response_rate',
+      explanation: 'Candidate moved from baseline rank 4 to optimized rank 1. Top observed signal was cta response rate.',
     } satisfies QuantumImpactSummary;
 
     expect(candidate.reviewStatus).toBe('pending_review');
