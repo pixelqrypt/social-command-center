@@ -52,6 +52,57 @@ export interface MobileQuickAction {
   description: string;
 }
 
+export type ClipReviewStatus = 'pending_review' | 'approved' | 'rejected' | 'needs_edit';
+
+export type ClipPublishStatus = 'draft' | 'approved' | 'rejected';
+
+export type ClipSourceType =
+  | 'chat_spike'
+  | 'sentiment_shift'
+  | 'viewer_spike'
+  | 'cta_burst'
+  | 'compound_story';
+
+export interface ClipCandidateSignal {
+  name: string;
+  value: number;
+  weight: number;
+  direction: 'up' | 'down';
+  explanation: string;
+}
+
+export interface ClipCandidate {
+  id: string;
+  timestampStartSec: number;
+  timestampEndSec: number;
+  sourceType: ClipSourceType;
+  baselineScore: number;
+  optimizedScore: number;
+  confidence: number;
+  headline: string;
+  reasonSummary: string;
+  reviewStatus: ClipReviewStatus;
+  signals: ClipCandidateSignal[];
+}
+
+export interface ClipDraft {
+  id: string;
+  candidateIds: string[];
+  title: string;
+  caption: string;
+  ctaText: string;
+  isCompound: boolean;
+  publishStatus: ClipPublishStatus;
+}
+
+export interface QuantumImpactSummary {
+  baselineRank: number;
+  optimizedRank: number;
+  delta: number;
+  primaryDriver: string;
+  explanation: string;
+}
+
 export interface TwitchGrowthState {
   session: StreamSession;
   campaigns: CtaCampaign[];
