@@ -8,49 +8,62 @@ export interface RankedQuantumCandidate {
 
 type QuantumRankingCandidate = Pick<
   ClipCandidate,
-  'id' | 'headline' | 'baselineScore' | 'signals'
-> & {
-  optimizedScore?: number | null;
-};
+  'id' | 'headline' | 'baselineScore' | 'optimizedScore' | 'signals'
+>;
 
 function formatSignalName(name: string): string {
   return name.replaceAll('_', ' ');
 }
 
+function describeObservedSignal(candidate: QuantumRankingCandidate): string {
+  const primarySignal = [...candidate.signals].sort((a, b) => b.weight - a.weight)[0];
+
+  if (!primarySignal) {
+    return 'No ranked signal details were available.';
+  }
+
+  return `Top observed signal was ${formatSignalName(primarySignal.name)} ${
+    primarySignal.direction === 'up' ? 'increased' : 'decreased'
+  }: ${primarySignal.explanation}`;
+}
+
+function getRankMovementDriver(baselineRank: number, optimizedRank: number): string {
+  if (optimizedRank < baselineRank) {
+    return 'rank_gain';
+  }
+
+  if (optimizedRank > baselineRank) {
+    return 'rank_drop';
+  }
+
+  return 'rank_hold';
+}
+
 function describePrimarySignal(
   candidate: QuantumRankingCandidate,
+  baselineRank: number,
+  optimizedRank: number,
   isBaselineOnlyRun: boolean,
 ): {
   primaryDriver: string;
   explanation: string;
 } {
-  const primarySignal = [...candidate.signals].sort((a, b) => b.weight - a.weight)[0];
-
   if (isBaselineOnlyRun) {
-    const fallbackExplanation = primarySignal
-      ? `Observed ${formatSignalName(primarySignal.name)} ${
-          primarySignal.direction === 'up' ? 'increased' : 'decreased'
-        }: ${primarySignal.explanation}`
-      : 'No ranked signal details were available.';
-
     return {
-      primaryDriver: 'baseline_score',
-      explanation: `Quantum Impact unavailable. Baseline score determined the ranking. ${fallbackExplanation}`,
+      primaryDriver: 'baseline_fallback',
+      explanation: `Quantum Impact unavailable. Baseline fallback kept this candidate at baseline rank ${baselineRank}.`,
     };
   }
 
-  if (!primarySignal) {
-    return {
-      primaryDriver: 'baseline_score',
-      explanation: 'Optimization matched the available score inputs without a ranked supporting signal.',
-    };
-  }
+  const primaryDriver = getRankMovementDriver(baselineRank, optimizedRank);
+  const movementExplanation =
+    primaryDriver === 'rank_hold'
+      ? `Candidate stayed at rank ${baselineRank} in both baseline and optimized orderings.`
+      : `Candidate moved from baseline rank ${baselineRank} to optimized rank ${optimizedRank}.`;
 
   return {
-    primaryDriver: primarySignal.name,
-    explanation: `${formatSignalName(primarySignal.name)} ${
-      primarySignal.direction === 'up' ? 'increased' : 'decreased'
-    }: ${primarySignal.explanation}`,
+    primaryDriver,
+    explanation: `${movementExplanation} ${describeObservedSignal(candidate)}`,
   };
 }
 
@@ -67,17 +80,26 @@ export function compareQuantumRanking(
 
   return rankedOrder.map((candidate, optimizedIndex) => {
     const baselineIndex = baselineOrder.findIndex((item) => item.id === candidate.id);
-    const impactDetails = describePrimarySignal(candidate, isBaselineOnlyRun);
+    const baselineRank = baselineIndex + 1;
+    const optimizedRank = optimizedIndex + 1;
+    const impactDetails = describePrimarySignal(
+      candidate,
+      baselineRank,
+      optimizedRank,
+      isBaselineOnlyRun,
+    );
 
     return {
       candidateId: candidate.id,
       headline: candidate.headline,
       impact: {
-        baselineRank: baselineIndex + 1,
-        optimizedRank: optimizedIndex + 1,
+        baselineRank,
+        optimizedRank,
         delta: baselineIndex - optimizedIndex,
         primaryDriver: impactDetails.primaryDriver,
-        explanation: impactDetails.explanation,
+        explanation: isBaselineOnlyRun
+          ? `${impactDetails.explanation} ${describeObservedSignal(candidate)}`
+          : impactDetails.explanation,
       },
     };
   });

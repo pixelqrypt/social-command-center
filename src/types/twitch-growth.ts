@@ -77,7 +77,7 @@ export interface ClipCandidate {
   timestampEndSec: number;
   sourceType: ClipSourceType;
   baselineScore: number;
-  optimizedScore: number;
+  optimizedScore: number | null;
   confidence: number;
   headline: string;
   reasonSummary: string;

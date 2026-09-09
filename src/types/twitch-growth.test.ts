@@ -37,6 +37,13 @@ describe('twitch clip domain types', () => {
     expect(sourceTypeContract).toBe(true);
   });
 
+  it('allows clip candidates to represent unavailable optimization output', () => {
+    const optimizedScoreContract: Assert<IsExact<ClipCandidate['optimizedScore'], number | null>> =
+      true;
+
+    expect(optimizedScoreContract).toBe(true);
+  });
+
   it('supports a clip candidate, draft, and quantum impact summary shape', () => {
     const candidate = {
       id: 'clip-1',
@@ -44,7 +51,7 @@ describe('twitch clip domain types', () => {
       timestampEndSec: 156,
       sourceType: 'chat_spike',
       baselineScore: 0.71,
-      optimizedScore: 0.83,
+      optimizedScore: null,
       confidence: 0.78,
       headline: 'Chat exploded when checkout copy was rewritten',
       reasonSummary: 'Viewer hype and CTA replies spiked together.',
@@ -74,11 +81,12 @@ describe('twitch clip domain types', () => {
       baselineRank: 4,
       optimizedRank: 1,
       delta: 3,
-      primaryDriver: 'cta_response_rate',
-      explanation: 'Optimization favored sustained CTA momentum over raw chat burst.',
+      primaryDriver: 'rank_gain',
+      explanation: 'Candidate moved from baseline rank 4 to optimized rank 1.',
     } satisfies QuantumImpactSummary;
 
     expect(candidate.reviewStatus).toBe('pending_review');
+    expect(candidate.optimizedScore).toBeNull();
     expect(draft.lifecycleStatus).toBe('ready_for_review');
     expect(impact.delta).toBe(3);
   });
