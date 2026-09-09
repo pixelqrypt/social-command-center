@@ -12,6 +12,28 @@ function createSingleDraft(candidate: ClipCandidate): ClipDraft {
   };
 }
 
+function getCompoundSelectionScore(candidate: ClipCandidate): number {
+  return candidate.optimizedScore ?? candidate.baselineScore;
+}
+
+function selectCompoundCandidates(candidates: ClipCandidate[]): ClipCandidate[] {
+  return [...candidates]
+    .sort((left, right) => {
+      const scoreDelta = getCompoundSelectionScore(right) - getCompoundSelectionScore(left);
+      if (scoreDelta !== 0) {
+        return scoreDelta;
+      }
+
+      const baselineDelta = right.baselineScore - left.baselineScore;
+      if (baselineDelta !== 0) {
+        return baselineDelta;
+      }
+
+      return left.timestampStartSec - right.timestampStartSec;
+    })
+    .slice(0, 2);
+}
+
 export function buildClipDrafts(candidates: ClipCandidate[]): ClipDraft[] {
   const singleDrafts = candidates.map(createSingleDraft);
 
@@ -23,7 +45,7 @@ export function buildClipDrafts(candidates: ClipCandidate[]): ClipDraft[] {
     ...singleDrafts,
     {
       id: 'draft-compound-story',
-      candidateIds: candidates.slice(0, 2).map((candidate) => candidate.id),
+      candidateIds: selectCompoundCandidates(candidates).map((candidate) => candidate.id),
       title: 'Breakthrough To Hype Reaction',
       caption: 'Stitches the setup and payoff moments into one narrative.',
       ctaText: 'Catch the full live build sequence on PixelQrypt.',

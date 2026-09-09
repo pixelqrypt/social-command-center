@@ -45,8 +45,10 @@ describe('twitch clip domain types', () => {
     expect(optimizedScoreContract).toBe(true);
   });
 
-  it('adds mocked clip candidates onto the shared Twitch growth state contract', () => {
-    const clipsContract: Assert<IsExact<TwitchGrowthState['clips'], ClipCandidate[]>> = true;
+  it('adds queued clip candidates onto the shared Twitch growth state contract', () => {
+    const clipsContract: Assert<
+      IsExact<TwitchGrowthState['queuedClipCandidates'], ClipCandidate[]>
+    > = true;
 
     expect(clipsContract).toBe(true);
   });

@@ -41,8 +41,8 @@ describe('mockTwitchGrowthService', () => {
 
     const nextState = approveClipCandidate(state, 'clip-breakthrough-checkout');
 
-    expect(nextState.clips[0]?.reviewStatus).toBe('approved');
-    expect(nextState.clips[1]?.reviewStatus).toBe('pending_review');
+    expect(nextState.queuedClipCandidates[0]?.reviewStatus).toBe('approved');
+    expect(nextState.queuedClipCandidates[1]?.reviewStatus).toBe('pending_review');
   });
 
   it('marks a clip candidate as rejected', () => {
@@ -50,7 +50,7 @@ describe('mockTwitchGrowthService', () => {
 
     const nextState = rejectClipCandidate(state, 'clip-chat-hype-burst');
 
-    expect(nextState.clips[1]?.reviewStatus).toBe('rejected');
-    expect(nextState.clips[0]?.reviewStatus).toBe('pending_review');
+    expect(nextState.queuedClipCandidates[1]?.reviewStatus).toBe('rejected');
+    expect(nextState.queuedClipCandidates[0]?.reviewStatus).toBe('pending_review');
   });
 });

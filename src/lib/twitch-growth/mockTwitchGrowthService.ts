@@ -136,7 +136,10 @@ export function createMockTwitchGrowthState(): TwitchGrowthState {
         sourceIdeaId: 'idea-archived-proof',
       },
     ],
-    clips: initialClipCandidates.map((clip) => ({ ...clip, signals: [...clip.signals] })),
+    queuedClipCandidates: initialClipCandidates.map((clip) => ({
+      ...clip,
+      signals: [...clip.signals],
+    })),
     mobileQuickActions: [
       {
         id: 'mobile-launch-cta',
@@ -227,7 +230,7 @@ function updateClipReviewStatus(
 ): TwitchGrowthState {
   return {
     ...state,
-    clips: state.clips.map((clip) =>
+    queuedClipCandidates: state.queuedClipCandidates.map((clip) =>
       clip.id === clipId ? { ...clip, reviewStatus } : clip,
     ),
   };
