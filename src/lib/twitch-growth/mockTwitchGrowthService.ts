@@ -138,7 +138,9 @@ export function createMockTwitchGrowthState(): TwitchGrowthState {
     ],
     queuedClipCandidates: initialClipCandidates.map((clip) => ({
       ...clip,
-      signals: [...clip.signals],
+      signals: clip.signals.map((signal) => ({
+        ...signal,
+      })),
     })),
     mobileQuickActions: [
       {

@@ -68,13 +68,17 @@ describe('mockTwitchGrowthService', () => {
 
   it('deep-clones queued candidate signals for each mocked state snapshot', () => {
     const initialState = createMockTwitchGrowthState();
+    const initialCandidate = initialState.queuedClipCandidates.find(
+      (candidate) => candidate.id === 'clip-breakthrough-checkout',
+    );
 
-    initialState.queuedClipCandidates[0].signals[0].explanation = 'mutated in test';
+    initialCandidate?.signals[0] && (initialCandidate.signals[0].explanation = 'mutated in test');
 
     const freshState = createMockTwitchGrowthState();
-
-    expect(freshState.queuedClipCandidates[0].signals[0].explanation).toBe(
-      'click activity surged',
+    const freshCandidate = freshState.queuedClipCandidates.find(
+      (candidate) => candidate.id === 'clip-breakthrough-checkout',
     );
+
+    expect(freshCandidate?.signals[0]?.explanation).toBe('click activity surged');
   });
 });
