@@ -9,7 +9,7 @@ function formatSecondsLabel(timestampStartSec: number, timestampEndSec: number):
 }
 
 function formatSourceType(sourceType: ClipCandidate['sourceType']): string {
-  return sourceType.replaceAll('_', ' ');
+  return sourceType.replace(/_/g, ' ');
 }
 
 interface TwitchClipCandidateCardProps {
@@ -23,12 +23,14 @@ export function TwitchClipCandidateCard({
   onApprove,
   onReject,
 }: TwitchClipCandidateCardProps) {
+  const isPendingReview = candidate.reviewStatus === 'pending_review';
+
   return (
     <Card className="border-primary/20">
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">{formatSourceType(candidate.sourceType)}</Badge>
-          <Badge variant="secondary">{candidate.reviewStatus.replaceAll('_', ' ')}</Badge>
+          <Badge variant="secondary">{candidate.reviewStatus.replace(/_/g, ' ')}</Badge>
         </div>
         <div className="space-y-1">
           <CardTitle>{candidate.headline}</CardTitle>
@@ -41,12 +43,18 @@ export function TwitchClipCandidateCard({
           <MetricTile label="Optimized score" value={(candidate.optimizedScore ?? candidate.baselineScore).toFixed(2)} />
           <MetricTile label="Confidence" value={`${Math.round(candidate.confidence * 100)}%`} />
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => onApprove(candidate.id)}>Approve Clip</Button>
-          <Button variant="outline" onClick={() => onReject(candidate.id)}>
-            Reject Clip
-          </Button>
-        </div>
+        {isPendingReview ? (
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => onApprove(candidate.id)}>Approve Clip</Button>
+            <Button variant="outline" onClick={() => onReject(candidate.id)}>
+              Reject Clip
+            </Button>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Review complete. This candidate stays visible for host-safe queue tracking.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

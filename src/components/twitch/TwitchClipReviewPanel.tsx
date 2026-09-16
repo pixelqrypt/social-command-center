@@ -17,11 +17,8 @@ export function TwitchClipReviewPanel({
   onApprove,
   onReject,
 }: TwitchClipReviewPanelProps) {
-  const queuedCandidates = queuedClipCandidates.filter(
-    (candidate) => candidate.reviewStatus === 'pending_review',
-  );
-  const quantumRankings = compareQuantumRanking(queuedCandidates);
-  const clipDrafts = buildClipDrafts(queuedCandidates);
+  const quantumRankings = compareQuantumRanking(queuedClipCandidates);
+  const clipDrafts = buildClipDrafts(queuedClipCandidates);
 
   return (
     <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
@@ -30,11 +27,11 @@ export function TwitchClipReviewPanel({
           <CardHeader>
             <CardTitle>Breakthrough Detector</CardTitle>
             <CardDescription>
-              Review queued candidates surfaced from the current mocked stream session.
+              Review queued candidates surfaced from the current mocked stream session and keep their final decision visible.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {queuedCandidates.map((candidate) => (
+            {queuedClipCandidates.map((candidate) => (
               <TwitchClipCandidateCard
                 key={candidate.id}
                 candidate={candidate}

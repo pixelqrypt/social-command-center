@@ -3,7 +3,11 @@ import type { RankedQuantumCandidate } from '@/lib/twitch-growth/quantumImpactSe
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 function formatSignalName(signalName: string): string {
-  return signalName.replaceAll('_', ' ');
+  return signalName.replace(/_/g, ' ');
+}
+
+function usesFallbackSignal(signalName: string): boolean {
+  return signalName === 'baseline_score';
 }
 
 interface TwitchQuantumImpactPanelProps {
@@ -16,7 +20,7 @@ export function TwitchQuantumImpactPanel({ rankings }: TwitchQuantumImpactPanelP
       <CardHeader>
         <CardTitle>Quantum Impact</CardTitle>
         <CardDescription>
-          Baseline versus optimized rankings with the current top observed signal.
+          Baseline versus optimized rankings with explanation-led fallback handling.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -31,9 +35,11 @@ export function TwitchQuantumImpactPanel({ rankings }: TwitchQuantumImpactPanelP
                 Baseline #{ranking.impact.baselineRank} to optimized #{ranking.impact.optimizedRank}
               </p>
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Top observed signal: {formatSignalName(ranking.impact.topObservedSignal)}
-            </p>
+            {!usesFallbackSignal(ranking.impact.topObservedSignal) ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Top observed signal: {formatSignalName(ranking.impact.topObservedSignal)}
+              </p>
+            ) : null}
             <p className="mt-1 text-sm text-muted-foreground">{ranking.impact.explanation}</p>
           </div>
         ))}

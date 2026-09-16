@@ -12,7 +12,7 @@ type QuantumRankingCandidate = Pick<
 >;
 
 function formatSignalName(name: string): string {
-  return name.replaceAll('_', ' ');
+  return name.replace(/_/g, ' ');
 }
 
 function describeObservedSignal(candidate: QuantumRankingCandidate): string {

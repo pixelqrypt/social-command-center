@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+
+import { TwitchQuantumImpactPanel } from './TwitchQuantumImpactPanel';
 import { TwitchGrowthDashboard } from './TwitchGrowthDashboard';
 
 describe('TwitchGrowthDashboard', () => {
@@ -30,5 +32,53 @@ describe('TwitchGrowthDashboard', () => {
     expect(screen.getByRole('heading', { name: /quantum impact/i })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /approve clip/i })[0]).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /reject clip/i })[0]).toBeInTheDocument();
+  });
+
+  it('updates clip review status when the host approves or rejects queued clips', () => {
+    render(<TwitchGrowthDashboard />);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /quantum clip review/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /approve clip/i })[0]);
+
+    expect(
+      screen.getByText(/ai-assisted breakthrough detection with host-reviewed publishing/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /checkout copy breakthrough/i })).toBeInTheDocument();
+    expect(screen.getAllByText('approved')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /approve clip/i })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /reject clip/i })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /reject clip/i }));
+
+    expect(screen.getByRole('heading', { name: /chat hype burst after demo reveal/i })).toBeInTheDocument();
+    expect(screen.getAllByText('rejected')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /approve clip/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /reject clip/i })).not.toBeInTheDocument();
+  });
+
+  it('does not render the baseline fallback sentinel as a real observed signal', () => {
+    render(
+      <TwitchQuantumImpactPanel
+        rankings={[
+          {
+            candidateId: 'clip-fallback',
+            headline: 'Fallback ranking candidate',
+            impact: {
+              baselineRank: 1,
+              optimizedRank: 1,
+              delta: 0,
+              topObservedSignal: 'baseline_score',
+              explanation: 'Quantum Impact unavailable. Baseline fallback kept this candidate at baseline rank 1.',
+            },
+          },
+        ]}
+      />,
+    );
+
+    const rankingCard = screen.getByText(/fallback ranking candidate/i).closest('div.rounded-md');
+
+    expect(rankingCard).not.toBeNull();
+    expect(within(rankingCard as HTMLElement).queryByText(/top observed signal:/i)).not.toBeInTheDocument();
+    expect(within(rankingCard as HTMLElement).getByText(/quantum impact unavailable/i)).toBeInTheDocument();
   });
 });

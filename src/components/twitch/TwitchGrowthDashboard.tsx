@@ -5,9 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  approveClipCandidate,
   createMockTwitchGrowthState,
   launchCampaign,
   promoteIdeaToBacklog,
+  rejectClipCandidate,
 } from '@/lib/twitch-growth/mockTwitchGrowthService';
 import { TwitchClipReviewPanel } from './TwitchClipReviewPanel';
 
@@ -216,15 +218,15 @@ export function TwitchGrowthDashboard() {
             <CardHeader>
               <CardTitle>Quantum Clip Review</CardTitle>
               <CardDescription>
-                Host-reviewed candidate queue with explainable ranking shifts and mocked draft outputs.
+                AI-assisted breakthrough detection with host-reviewed publishing and explainable quantum impact scoring.
               </CardDescription>
             </CardHeader>
           </Card>
 
           <TwitchClipReviewPanel
             queuedClipCandidates={state.queuedClipCandidates}
-            onApprove={() => {}}
-            onReject={() => {}}
+            onApprove={(clipId) => setState((current) => approveClipCandidate(current, clipId))}
+            onReject={(clipId) => setState((current) => rejectClipCandidate(current, clipId))}
           />
         </TabsContent>
 
