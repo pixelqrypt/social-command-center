@@ -20,4 +20,15 @@ describe('TwitchGrowthDashboard', () => {
     expect(screen.getByText('Promoted to backlog')).toBeInTheDocument();
     expect(screen.getByText('Gallery filters for design exploration')).toBeInTheDocument();
   });
+
+  it('shows the quantum clip review queue with approve and reject controls', () => {
+    render(<TwitchGrowthDashboard />);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /quantum clip review/i }));
+
+    expect(screen.getByRole('heading', { name: /checkout copy breakthrough/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /quantum impact/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /approve clip/i })[0]).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /reject clip/i })[0]).toBeInTheDocument();
+  });
 });

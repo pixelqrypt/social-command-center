@@ -9,6 +9,7 @@ import {
   launchCampaign,
   promoteIdeaToBacklog,
 } from '@/lib/twitch-growth/mockTwitchGrowthService';
+import { TwitchClipReviewPanel } from './TwitchClipReviewPanel';
 
 export function TwitchGrowthDashboard() {
   const [state, setState] = useState(createMockTwitchGrowthState);
@@ -35,10 +36,11 @@ export function TwitchGrowthDashboard() {
       </div>
 
       <Tabs defaultValue="host" className="w-full">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-2 md:grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-2 md:grid-cols-5">
           <TabsTrigger value="host">Host Mode</TabsTrigger>
           <TabsTrigger value="community">Community Build</TabsTrigger>
           <TabsTrigger value="funnel">Funnel Console</TabsTrigger>
+          <TabsTrigger value="clips">Quantum Clip Review</TabsTrigger>
           <TabsTrigger value="mobile">Mobile Control</TabsTrigger>
         </TabsList>
 
@@ -207,6 +209,23 @@ export function TwitchGrowthDashboard() {
               </CardContent>
             </Card>
           </section>
+        </TabsContent>
+
+        <TabsContent value="clips" className="space-y-6">
+          <Card className="border-primary/20 bg-primary/5">
+            <CardHeader>
+              <CardTitle>Quantum Clip Review</CardTitle>
+              <CardDescription>
+                Host-reviewed candidate queue with explainable ranking shifts and mocked draft outputs.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+
+          <TwitchClipReviewPanel
+            queuedClipCandidates={state.queuedClipCandidates}
+            onApprove={() => {}}
+            onReject={() => {}}
+          />
         </TabsContent>
 
         <TabsContent value="mobile" className="space-y-6">
