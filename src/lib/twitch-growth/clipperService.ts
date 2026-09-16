@@ -1,4 +1,12 @@
-import type { ClipCandidate, ClipDraft } from '@/types/twitch-growth';
+import type { ClipCandidate, ClipDraft, CompoundClipSegment } from '@/types/twitch-growth';
+
+function getCandidateExcerpt(candidate: ClipCandidate): string {
+  return candidate.transcriptExcerpt ?? candidate.chatExcerpt ?? candidate.reasonSummary;
+}
+
+function getDraftDurationSec(candidate: ClipCandidate): number {
+  return candidate.timestampEndSec - candidate.timestampStartSec;
+}
 
 function createSingleDraft(candidate: ClipCandidate): ClipDraft {
   return {
@@ -8,6 +16,7 @@ function createSingleDraft(candidate: ClipCandidate): ClipDraft {
     caption: candidate.reasonSummary,
     ctaText: 'Watch the full build on PixelQrypt.',
     isCompound: false,
+    estimatedDurationSec: getDraftDurationSec(candidate),
     lifecycleStatus: 'draft',
   };
 }
@@ -46,6 +55,17 @@ function buildCompoundCaption(selectedPair: ClipCandidate[]): string {
   return `Stitches ${selectedPair[0].headline.toLowerCase()} into ${selectedPair[1].headline.toLowerCase()} for a stronger payoff arc.`;
 }
 
+function createCompoundSegments(selectedPair: ClipCandidate[]): CompoundClipSegment[] {
+  return selectedPair.map((candidate, index) => ({
+    candidateId: candidate.id,
+    sequence: index + 1,
+    timestampStartSec: candidate.timestampStartSec,
+    timestampEndSec: candidate.timestampEndSec,
+    headline: candidate.headline,
+    excerpt: getCandidateExcerpt(candidate),
+  }));
+}
+
 export function buildClipDrafts(candidates: ClipCandidate[]): ClipDraft[] {
   const singleDrafts = candidates.map(createSingleDraft);
 
@@ -54,6 +74,7 @@ export function buildClipDrafts(candidates: ClipCandidate[]): ClipDraft[] {
   }
 
   const selectedPair = orderCompoundNarrative(selectCompoundCandidates(candidates));
+  const compoundSegments = createCompoundSegments(selectedPair);
 
   return [
     ...singleDrafts,
@@ -64,6 +85,11 @@ export function buildClipDrafts(candidates: ClipCandidate[]): ClipDraft[] {
       caption: buildCompoundCaption(selectedPair),
       ctaText: 'Catch the full live build sequence on PixelQrypt.',
       isCompound: true,
+      compoundSegments,
+      estimatedDurationSec: selectedPair.reduce(
+        (totalDuration, candidate) => totalDuration + getDraftDurationSec(candidate),
+        0,
+      ),
       lifecycleStatus: 'draft',
     },
   ];

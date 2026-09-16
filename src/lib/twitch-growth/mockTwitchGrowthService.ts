@@ -1,6 +1,7 @@
 import {
   BacklogItem,
   ClipCandidate,
+  ClipReviewDecision,
   CtaCampaign,
   TwitchGrowthState,
 } from '@/types/twitch-growth';
@@ -39,6 +40,8 @@ const initialClipCandidates: ClipCandidate[] = [
     confidence: 0.81,
     headline: 'Checkout copy breakthrough',
     reasonSummary: 'CTA clicks and repeat hype messages rose together.',
+    transcriptExcerpt: 'We swapped the checkout copy and the click-through rate jumped in real time.',
+    queueStatus: 'queued',
     reviewStatus: 'pending_review',
     signals: [
       {
@@ -67,6 +70,8 @@ const initialClipCandidates: ClipCandidate[] = [
     confidence: 0.76,
     headline: 'Chat hype burst after demo reveal',
     reasonSummary: 'Emoji burst and repeat reactions created a second peak.',
+    chatExcerpt: 'CHAT: this reveal finally clicks, ship this version now',
+    queueStatus: 'queued',
     reviewStatus: 'pending_review',
     signals: [
       {
@@ -238,12 +243,24 @@ export function promoteIdeaToBacklog(
 function updateClipReviewStatus(
   state: TwitchGrowthState,
   clipId: string,
-  reviewStatus: ClipCandidate['reviewStatus'],
+  decision: ClipReviewDecision,
 ): TwitchGrowthState {
+  const reviewStatusByDecision: Record<ClipReviewDecision, ClipCandidate['reviewStatus']> = {
+    approve: 'approved',
+    reject: 'rejected',
+    needs_edit: 'needs_edit',
+  };
+
   return {
     ...state,
     queuedClipCandidates: state.queuedClipCandidates.map((clip) =>
-      clip.id === clipId ? { ...clip, reviewStatus } : clip,
+      clip.id === clipId
+        ? {
+            ...clip,
+            queueStatus: 'reviewed',
+            reviewStatus: reviewStatusByDecision[decision],
+          }
+        : clip,
     ),
   };
 }
@@ -252,12 +269,12 @@ export function approveClipCandidate(
   state: TwitchGrowthState,
   clipId: string,
 ): TwitchGrowthState {
-  return updateClipReviewStatus(state, clipId, 'approved');
+  return updateClipReviewStatus(state, clipId, 'approve');
 }
 
 export function rejectClipCandidate(
   state: TwitchGrowthState,
   clipId: string,
 ): TwitchGrowthState {
-  return updateClipReviewStatus(state, clipId, 'rejected');
+  return updateClipReviewStatus(state, clipId, 'reject');
 }

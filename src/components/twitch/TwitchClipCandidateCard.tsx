@@ -12,6 +12,27 @@ function formatSourceType(sourceType: ClipCandidate['sourceType']): string {
   return sourceType.replace(/_/g, ' ');
 }
 
+function getCandidateExcerpt(candidate: ClipCandidate): {
+  label: 'Transcript excerpt' | 'Chat excerpt';
+  value: string;
+} | null {
+  if (candidate.transcriptExcerpt) {
+    return {
+      label: 'Transcript excerpt',
+      value: candidate.transcriptExcerpt,
+    };
+  }
+
+  if (candidate.chatExcerpt) {
+    return {
+      label: 'Chat excerpt',
+      value: candidate.chatExcerpt,
+    };
+  }
+
+  return null;
+}
+
 interface TwitchClipCandidateCardProps {
   candidate: ClipCandidate;
   onApprove: (candidateId: string) => void;
@@ -24,6 +45,7 @@ export function TwitchClipCandidateCard({
   onReject,
 }: TwitchClipCandidateCardProps) {
   const isPendingReview = candidate.reviewStatus === 'pending_review';
+  const excerpt = getCandidateExcerpt(candidate);
 
   return (
     <Card className="border-primary/20">
@@ -43,6 +65,12 @@ export function TwitchClipCandidateCard({
           <MetricTile label="Optimized score" value={(candidate.optimizedScore ?? candidate.baselineScore).toFixed(2)} />
           <MetricTile label="Confidence" value={`${Math.round(candidate.confidence * 100)}%`} />
         </div>
+        {excerpt ? (
+          <div className="rounded-md border border-border/70 bg-muted/30 px-3 py-3">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{excerpt.label}</p>
+            <p className="mt-2 text-sm text-foreground">{excerpt.value}</p>
+          </div>
+        ) : null}
         {isPendingReview ? (
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => onApprove(candidate.id)}>Approve Clip</Button>

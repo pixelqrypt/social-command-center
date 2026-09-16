@@ -61,6 +61,22 @@ export function TwitchClipReviewPanel({
               >
                 <p className="font-medium">{draft.title}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{draft.caption}</p>
+                <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">
+                  Estimated duration {draft.estimatedDurationSec}s
+                </p>
+                {draft.compoundSegments?.length ? (
+                  <div className="mt-3 space-y-2">
+                    {draft.compoundSegments.map((segment) => (
+                      <div
+                        key={`${draft.id}-${segment.candidateId}`}
+                        className="rounded-md border border-border/60 bg-muted/30 px-3 py-2"
+                      >
+                        <p className="text-sm font-medium">{`Segment ${segment.sequence}: ${segment.headline}`}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{segment.excerpt}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ))}
           </CardContent>

@@ -54,7 +54,11 @@ export interface MobileQuickAction {
 
 export type ClipReviewStatus = 'pending_review' | 'approved' | 'rejected' | 'needs_edit';
 
+export type ClipReviewDecision = 'approve' | 'reject' | 'needs_edit';
+
 export type ClipLifecycleStatus = 'draft' | 'ready_for_review' | 'scheduled' | 'published';
+
+export type ClipQueueStatus = 'queued' | 'in_review' | 'reviewed';
 
 export type ClipSourceType =
   | 'chat_spike'
@@ -81,8 +85,20 @@ export interface ClipCandidate {
   confidence: number;
   headline: string;
   reasonSummary: string;
+  transcriptExcerpt?: string;
+  chatExcerpt?: string;
+  queueStatus: ClipQueueStatus;
   reviewStatus: ClipReviewStatus;
   signals: ClipCandidateSignal[];
+}
+
+export interface CompoundClipSegment {
+  candidateId: string;
+  sequence: number;
+  timestampStartSec: number;
+  timestampEndSec: number;
+  headline: string;
+  excerpt: string;
 }
 
 export interface ClipDraft {
@@ -92,6 +108,8 @@ export interface ClipDraft {
   caption: string;
   ctaText: string;
   isCompound: boolean;
+  compoundSegments?: CompoundClipSegment[];
+  estimatedDurationSec: number;
   lifecycleStatus: ClipLifecycleStatus;
 }
 

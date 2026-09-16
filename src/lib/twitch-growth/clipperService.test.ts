@@ -16,6 +16,7 @@ describe('buildClipDrafts', () => {
       id: 'draft-clip-breakthrough-checkout',
       candidateIds: ['clip-breakthrough-checkout'],
       isCompound: false,
+      estimatedDurationSec: 36,
       lifecycleStatus: 'draft',
     });
   });
@@ -30,6 +31,7 @@ describe('buildClipDrafts', () => {
       id: 'draft-compound-story',
       candidateIds: ['clip-breakthrough-checkout', 'clip-chat-hype-burst'],
       isCompound: true,
+      estimatedDurationSec: 69,
       lifecycleStatus: 'draft',
     });
     expect(compoundDraft?.title).toBe(
@@ -38,6 +40,24 @@ describe('buildClipDrafts', () => {
     expect(compoundDraft?.caption).toBe(
       'Stitches checkout copy breakthrough into chat hype burst after demo reveal for a stronger payoff arc.',
     );
+    expect(compoundDraft?.compoundSegments).toEqual([
+      {
+        candidateId: 'clip-breakthrough-checkout',
+        sequence: 1,
+        timestampStartSec: 512,
+        timestampEndSec: 548,
+        headline: 'Checkout copy breakthrough',
+        excerpt: 'We swapped the checkout copy and the click-through rate jumped in real time.',
+      },
+      {
+        candidateId: 'clip-chat-hype-burst',
+        sequence: 2,
+        timestampStartSec: 603,
+        timestampEndSec: 636,
+        headline: 'Chat hype burst after demo reveal',
+        excerpt: 'CHAT: this reveal finally clicks, ship this version now',
+      },
+    ]);
   });
 
   it('selects the best two candidates explicitly for a compound draft when three or more are available', () => {

@@ -30,6 +30,9 @@ describe('TwitchGrowthDashboard', () => {
 
     expect(screen.getByRole('heading', { name: /checkout copy breakthrough/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /quantum impact/i })).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/we swapped the checkout copy and the click-through rate jumped in real time/i),
+    ).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: /approve clip/i })[0]).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /reject clip/i })[0]).toBeInTheDocument();
   });
@@ -68,6 +71,17 @@ describe('TwitchGrowthDashboard', () => {
     expect(
       screen.queryByText(/checkout copy breakthrough \+ chat hype burst after demo reveal/i),
     ).not.toBeInTheDocument();
+  });
+
+  it('renders compound draft segment metadata in the clip studio summary', () => {
+    render(<TwitchGrowthDashboard />);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /quantum clip review/i }));
+
+    expect(screen.getByText(/estimated duration 69s/i)).toBeInTheDocument();
+    expect(screen.getByText(/segment 1: checkout copy breakthrough/i)).toBeInTheDocument();
+    expect(screen.getByText(/segment 2: chat hype burst after demo reveal/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/chat: this reveal finally clicks, ship this version now/i)).toHaveLength(2);
   });
 
   it('does not render the baseline fallback sentinel as a real observed signal', () => {
