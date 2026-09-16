@@ -73,4 +73,30 @@ describe('buildClipDrafts', () => {
       'Stitches checkout copy breakthrough into closing offer surge for a stronger payoff arc.',
     );
   });
+
+  it('falls back to baselineScore when optimizedScore is unavailable during compound pair selection', () => {
+    const state = createMockTwitchGrowthState();
+    const fallbackCandidate: ClipCandidate = {
+      ...state.queuedClipCandidates[1],
+      id: 'clip-baseline-only-surge',
+      headline: 'Baseline only surge',
+      reasonSummary: 'Baseline score alone should keep this candidate in the pair.',
+      optimizedScore: null,
+      baselineScore: 0.91,
+      timestampStartSec: 660,
+      timestampEndSec: 690,
+    };
+
+    const drafts = buildClipDrafts([
+      state.queuedClipCandidates[1],
+      state.queuedClipCandidates[0],
+      fallbackCandidate,
+    ]);
+    const compoundDraft = drafts.find((draft) => draft.isCompound);
+
+    expect(compoundDraft?.candidateIds).toEqual([
+      'clip-breakthrough-checkout',
+      'clip-baseline-only-surge',
+    ]);
+  });
 });

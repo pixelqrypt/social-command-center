@@ -80,6 +80,21 @@ const initialClipCandidates: ClipCandidate[] = [
   },
 ];
 
+function cloneCampaign(campaign: CtaCampaign): CtaCampaign {
+  return {
+    ...campaign,
+  };
+}
+
+function cloneClipCandidate(candidate: ClipCandidate): ClipCandidate {
+  return {
+    ...candidate,
+    signals: candidate.signals.map((signal) => ({
+      ...signal,
+    })),
+  };
+}
+
 export function createMockTwitchGrowthState(): TwitchGrowthState {
   return {
     session: {
@@ -111,7 +126,7 @@ export function createMockTwitchGrowthState(): TwitchGrowthState {
         },
       ],
     },
-    campaigns: initialCampaigns,
+    campaigns: initialCampaigns.map(cloneCampaign),
     ideas: [
       {
         id: 'idea-gallery-filters',
@@ -136,12 +151,7 @@ export function createMockTwitchGrowthState(): TwitchGrowthState {
         sourceIdeaId: 'idea-archived-proof',
       },
     ],
-    queuedClipCandidates: initialClipCandidates.map((clip) => ({
-      ...clip,
-      signals: clip.signals.map((signal) => ({
-        ...signal,
-      })),
-    })),
+    queuedClipCandidates: initialClipCandidates.map(cloneClipCandidate),
     mobileQuickActions: [
       {
         id: 'mobile-launch-cta',

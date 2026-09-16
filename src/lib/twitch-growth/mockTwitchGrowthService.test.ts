@@ -81,4 +81,28 @@ describe('mockTwitchGrowthService', () => {
 
     expect(freshCandidate?.signals[0]?.explanation).toBe('click activity surged');
   });
+
+  it('returns fresh campaign snapshots for each mocked state', () => {
+    const initialState = createMockTwitchGrowthState();
+    const initialCampaign = initialState.campaigns.find(
+      (campaign) => campaign.id === 'cta-start-creating',
+    );
+
+    if (!initialCampaign) {
+      throw new Error('Expected cta-start-creating campaign to exist');
+    }
+
+    initialCampaign.status = 'live';
+    initialCampaign.launchCount = 99;
+
+    const freshState = createMockTwitchGrowthState();
+    const freshCampaign = freshState.campaigns.find(
+      (campaign) => campaign.id === 'cta-start-creating',
+    );
+
+    expect(freshCampaign).toMatchObject({
+      status: 'ready',
+      launchCount: 0,
+    });
+  });
 });
