@@ -462,6 +462,7 @@ git commit -m "feat(twitch): add mocked quantum clip review state"
 - Create: `src/components/twitch/TwitchClipCandidateCard.tsx`
 - Create: `src/components/twitch/TwitchQuantumImpactPanel.tsx`
 - Create: `src/components/twitch/TwitchClipReviewPanel.tsx`
+- Modify: `src/components/twitch/TwitchGrowthDashboard.tsx`
 - Test: `src/components/twitch/TwitchGrowthDashboard.test.tsx`
 
 - [ ] **Step 1: Write the failing UI test**
@@ -470,7 +471,7 @@ git commit -m "feat(twitch): add mocked quantum clip review state"
 it('shows the quantum clip review queue with approve and reject controls', () => {
   render(<TwitchGrowthDashboard />);
 
-  fireEvent.click(screen.getByRole('tab', { name: /quantum clip review/i }));
+  fireEvent.mouseDown(screen.getByRole('tab', { name: /quantum clip review/i }));
 
   expect(screen.getByText(/checkout copy breakthrough/i)).toBeInTheDocument();
   expect(screen.getByText(/quantum impact/i)).toBeInTheDocument();
@@ -482,9 +483,38 @@ it('shows the quantum clip review queue with approve and reject controls', () =>
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `npm test -- src/components/twitch/TwitchGrowthDashboard.test.tsx`
-Expected: FAIL because the new tab and controls do not exist
+Expected: FAIL because the new tab, mounted panel, and controls do not exist
 
 - [ ] **Step 3: Write minimal implementation**
+
+```tsx
+<TabsList className="grid h-auto w-full grid-cols-2 gap-2 md:grid-cols-5">
+  <TabsTrigger value="host">Host Mode</TabsTrigger>
+  <TabsTrigger value="community">Community Build</TabsTrigger>
+  <TabsTrigger value="funnel">Funnel Console</TabsTrigger>
+  <TabsTrigger value="clips">Quantum Clip Review</TabsTrigger>
+  <TabsTrigger value="mobile">Mobile Control</TabsTrigger>
+</TabsList>
+```
+
+```tsx
+<TabsContent value="clips" className="space-y-6">
+  <Card className="border-primary/20 bg-primary/5">
+    <CardHeader>
+      <CardTitle>Quantum Clip Review</CardTitle>
+      <CardDescription>
+        Host-reviewed candidate queue with explainable ranking shifts and mocked draft outputs.
+      </CardDescription>
+    </CardHeader>
+  </Card>
+
+  <TwitchClipReviewPanel
+    queuedClipCandidates={state.queuedClipCandidates}
+    onApprove={() => {}}
+    onReject={() => {}}
+  />
+</TabsContent>
+```
 
 ```tsx
 export function TwitchClipCandidateCard({
@@ -549,7 +579,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/twitch/TwitchClipCandidateCard.tsx src/components/twitch/TwitchQuantumImpactPanel.tsx src/components/twitch/TwitchClipReviewPanel.tsx src/components/twitch/TwitchGrowthDashboard.test.tsx
+git add src/components/twitch/TwitchClipCandidateCard.tsx src/components/twitch/TwitchQuantumImpactPanel.tsx src/components/twitch/TwitchClipReviewPanel.tsx src/components/twitch/TwitchGrowthDashboard.tsx src/components/twitch/TwitchGrowthDashboard.test.tsx
 git commit -m "feat(twitch): add quantum clip review panels"
 ```
 
@@ -558,7 +588,10 @@ git commit -m "feat(twitch): add quantum clip review panels"
 **Files:**
 - Modify: `src/components/twitch/TwitchGrowthDashboard.tsx`
 - Modify: `src/components/twitch/TwitchGrowthDashboard.test.tsx`
-- Modify: `src/lib/twitch-growth/mockTwitchGrowthService.ts`
+- Modify: `src/components/twitch/TwitchClipCandidateCard.tsx`
+- Modify: `src/components/twitch/TwitchClipReviewPanel.tsx`
+- Modify: `src/components/twitch/TwitchQuantumImpactPanel.tsx`
+- Modify: `src/lib/twitch-growth/quantumImpactService.ts`
 
 - [ ] **Step 1: Write the failing integration test**
 
@@ -566,13 +599,23 @@ git commit -m "feat(twitch): add quantum clip review panels"
 it('updates clip review status when the host approves a suggested clip', () => {
   render(<TwitchGrowthDashboard />);
 
-  fireEvent.click(screen.getByRole('tab', { name: /quantum clip review/i }));
+  fireEvent.mouseDown(screen.getByRole('tab', { name: /quantum clip review/i }));
   fireEvent.click(screen.getAllByRole('button', { name: /approve clip/i })[0]);
 
   expect(screen.getByText(/approved/i)).toBeInTheDocument();
   expect(
     screen.getByText(/ai-assisted breakthrough detection with host-reviewed publishing/i),
   ).toBeInTheDocument();
+});
+
+it('removes rejected candidates from clip studio suggestions while keeping the reviewed card visible', () => {
+  render(<TwitchGrowthDashboard />);
+
+  fireEvent.mouseDown(screen.getByRole('tab', { name: /quantum clip review/i }));
+  fireEvent.click(screen.getAllByRole('button', { name: /reject clip/i })[0]);
+
+  expect(screen.getByText(/rejected/i)).toBeInTheDocument();
+  expect(screen.queryByText(/checkout copy breakthrough \+/i)).not.toBeInTheDocument();
 });
 ```
 
@@ -582,16 +625,6 @@ Run: `npm test -- src/components/twitch/TwitchGrowthDashboard.test.tsx`
 Expected: FAIL because state updates and review-safe copy are not wired
 
 - [ ] **Step 3: Write minimal implementation**
-
-```tsx
-<TabsList className="grid h-auto w-full grid-cols-2 gap-2 md:grid-cols-5">
-  <TabsTrigger value="host">Host Mode</TabsTrigger>
-  <TabsTrigger value="community">Community Build</TabsTrigger>
-  <TabsTrigger value="funnel">Funnel Console</TabsTrigger>
-  <TabsTrigger value="clips">Quantum Clip Review</TabsTrigger>
-  <TabsTrigger value="mobile">Mobile Control</TabsTrigger>
-</TabsList>
-```
 
 ```tsx
 <TabsContent value="clips" className="space-y-6">
@@ -604,11 +637,19 @@ Expected: FAIL because state updates and review-safe copy are not wired
     </CardHeader>
   </Card>
   <TwitchClipReviewPanel
-    clips={state.clips}
+    queuedClipCandidates={state.queuedClipCandidates}
     onApprove={(clipId) => setState((current) => approveClipCandidate(current, clipId))}
     onReject={(clipId) => setState((current) => rejectClipCandidate(current, clipId))}
   />
 </TabsContent>
+```
+
+```tsx
+const reviewableCandidates = queuedClipCandidates.filter(
+  (candidate) => candidate.reviewStatus !== 'rejected',
+);
+const quantumRankings = compareQuantumRanking(reviewableCandidates);
+const clipDrafts = buildClipDrafts(reviewableCandidates);
 ```
 
 - [ ] **Step 4: Run test to verify it passes**
@@ -619,7 +660,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/twitch/TwitchGrowthDashboard.tsx src/components/twitch/TwitchGrowthDashboard.test.tsx src/lib/twitch-growth/mockTwitchGrowthService.ts
+git add src/components/twitch/TwitchGrowthDashboard.tsx src/components/twitch/TwitchGrowthDashboard.test.tsx src/components/twitch/TwitchClipCandidateCard.tsx src/components/twitch/TwitchClipReviewPanel.tsx src/components/twitch/TwitchQuantumImpactPanel.tsx src/lib/twitch-growth/quantumImpactService.ts
 git commit -m "feat(twitch): wire quantum clip review into dashboard"
 ```
 
