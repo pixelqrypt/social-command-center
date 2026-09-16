@@ -56,6 +56,20 @@ describe('TwitchGrowthDashboard', () => {
     expect(screen.queryByRole('button', { name: /reject clip/i })).not.toBeInTheDocument();
   });
 
+  it('keeps rejected candidates visible in the queue while excluding them from clip studio suggestions', () => {
+    render(<TwitchGrowthDashboard />);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /quantum clip review/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /reject clip/i })[0]);
+
+    expect(screen.getByRole('heading', { name: /checkout copy breakthrough/i })).toBeInTheDocument();
+    expect(screen.getAllByText('rejected')).toHaveLength(1);
+    expect(screen.getAllByText('Checkout copy breakthrough')).toHaveLength(1);
+    expect(
+      screen.queryByText(/checkout copy breakthrough \+ chat hype burst after demo reveal/i),
+    ).not.toBeInTheDocument();
+  });
+
   it('does not render the baseline fallback sentinel as a real observed signal', () => {
     render(
       <TwitchQuantumImpactPanel
