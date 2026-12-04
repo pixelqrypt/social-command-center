@@ -1,0 +1,32 @@
+name: sync-logo
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/sync-logo.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Copy the sharper logo in
+        run: |
+          set -euo pipefail
+          curl -fsSL -o public/logo.webp https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/deploy/twitch-growth-os/twitch-growth-os/public/logo.webp
+          git config user.name "pixelqrypt-sync"
+          git config user.email "noreply@github.com"
+          git add public/logo.webp
+          if git diff --cached --quiet; then echo "nothing to sync"; exit 0; fi
+          git commit -m "feat(brand): use the higher-resolution PixelClip logo"
+          git push origin HEAD:master
+      - name: Remove this one-shot workflow
+        run: |
+          set -euo pipefail
+          git pull --rebase origin master
+          git rm .github/workflows/sync-logo.yml
+          git commit -m "chore: remove the one-shot logo sync workflow"
+          git push origin HEAD:master
