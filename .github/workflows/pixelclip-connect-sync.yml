@@ -1,0 +1,54 @@
+name: Sync PixelClip connect changes
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/pixelclip-connect-sync.yml'
+permissions:
+  contents: write
+concurrency:
+  group: pixelclip-connect-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Copy the changed files from ForevertechLLC
+        run: |
+          set -euo pipefail
+          base="https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/deploy/twitch-growth-os/twitch-growth-os"
+          files="
+          README.md
+          src/App.tsx
+          src/components/twitch/shared/ConnectBar.tsx
+          src/components/twitch/shared/ConnectionCard.tsx
+          src/components/twitch/shared/YouTubeConnection.tsx
+          src/components/twitch/signals/SignalLab.tsx
+          src/types/twitch-growth.ts
+          "
+          for f in $files; do
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL "$base/$f" -o "$f"
+          done
+          git status --short
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "pixelclip-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to sync"
+          else
+            git commit -m "feat(connect): one connect card at the top with a channel-only Twitch button"
+            git push origin master
+          fi
+      - name: Remove this workflow
+        run: |
+          set -euo pipefail
+          git pull --rebase
+          git rm .github/workflows/pixelclip-connect-sync.yml
+          git commit -m "chore: remove one-shot sync workflow"
+          git push origin master
