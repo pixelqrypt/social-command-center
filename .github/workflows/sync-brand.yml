@@ -1,0 +1,42 @@
+name: sync-brand
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/sync-brand.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Copy the PixelClip branding in
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch deploy/twitch-growth-os https://github.com/pixelqrypt/ForevertechLLC.git /tmp/tgos
+          cp /tmp/tgos/twitch-growth-os/index.html index.html
+          cp /tmp/tgos/twitch-growth-os/src/App.tsx src/App.tsx
+          cp /tmp/tgos/twitch-growth-os/src/App.test.tsx src/App.test.tsx
+          cp /tmp/tgos/twitch-growth-os/README.md README.md
+          cp /tmp/tgos/twitch-growth-os/src/lib/quantum/qasm.ts src/lib/quantum/qasm.ts
+          cp /tmp/tgos/twitch-growth-os/src/lib/autoclip/transcript.ts src/lib/autoclip/transcript.ts
+          cp /tmp/tgos/twitch-growth-os/src/lib/clips/compose.ts src/lib/clips/compose.ts
+          cp /tmp/tgos/twitch-growth-os/src/types/twitch-growth.ts src/types/twitch-growth.ts
+          cp /tmp/tgos/twitch-growth-os/public/logo.webp public/logo.webp
+          git rm -q -f public/favicon.svg || true
+          git config user.name "pixelqrypt-sync"
+          git config user.email "noreply@github.com"
+          git add index.html src/App.tsx src/App.test.tsx README.md src/lib/quantum/qasm.ts src/lib/autoclip/transcript.ts src/lib/clips/compose.ts src/types/twitch-growth.ts public/logo.webp
+          if git diff --cached --quiet; then echo "nothing to sync"; exit 0; fi
+          git commit -m "feat(brand): rename the app to PixelClip and use the supplied logo"
+          git push origin HEAD:master
+      - name: Remove this one-shot workflow
+        run: |
+          set -euo pipefail
+          git pull --rebase origin master
+          git rm .github/workflows/sync-brand.yml
+          git commit -m "chore: remove the one-shot brand sync workflow"
+          git push origin HEAD:master
