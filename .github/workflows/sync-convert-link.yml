@@ -1,0 +1,33 @@
+name: sync-convert-link
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/sync-convert-link.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Copy the link converter in
+        run: |
+          set -euo pipefail
+          curl -fsSL -o src/components/twitch/convert/VideoConverter.tsx https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/deploy/twitch-growth-os/twitch-growth-os/src/components/twitch/convert/VideoConverter.tsx
+          curl -fsSL -o README.md https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/deploy/twitch-growth-os/twitch-growth-os/README.md
+          git config user.name "pixelqrypt-sync"
+          git config user.email "noreply@github.com"
+          git add src/components/twitch/convert/VideoConverter.tsx README.md
+          if git diff --cached --quiet; then echo "nothing to sync"; exit 0; fi
+          git commit -m "feat(convert): accept direct video links and stop large files failing silently"
+          git push origin HEAD:master
+      - name: Remove this one-shot workflow
+        run: |
+          set -euo pipefail
+          git pull --rebase origin master
+          git rm .github/workflows/sync-convert-link.yml
+          git commit -m "chore: remove the one-shot convert-link sync workflow"
+          git push origin HEAD:master
