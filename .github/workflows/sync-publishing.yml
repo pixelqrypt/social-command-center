@@ -1,0 +1,37 @@
+name: sync-publishing
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/sync-publishing.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Copy the Publishing change in
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch deploy/twitch-growth-os https://github.com/pixelqrypt/ForevertechLLC.git /tmp/tgos
+          cp /tmp/tgos/twitch-growth-os/src/App.tsx src/App.tsx
+          cp /tmp/tgos/twitch-growth-os/src/components/twitch/autoclip/AutoClipStudio.tsx src/components/twitch/autoclip/AutoClipStudio.tsx
+          cp /tmp/tgos/twitch-growth-os/src/lib/publish/platforms.ts src/lib/publish/platforms.ts
+          cp /tmp/tgos/twitch-growth-os/src/lib/publish/types.ts src/lib/publish/types.ts
+          cp /tmp/tgos/twitch-growth-os/README.md README.md
+          git config user.name "pixelqrypt-sync"
+          git config user.email "noreply@github.com"
+          git add src/App.tsx src/components/twitch/autoclip/AutoClipStudio.tsx src/lib/publish/platforms.ts src/lib/publish/types.ts README.md
+          if git diff --cached --quiet; then echo "nothing to sync"; exit 0; fi
+          git commit -m "feat(publish): connect buttons in Publishing instead of checkboxes"
+          git push origin HEAD:master
+      - name: Remove this one-shot workflow
+        run: |
+          set -euo pipefail
+          git pull --rebase origin master
+          git rm .github/workflows/sync-publishing.yml
+          git commit -m "chore: remove the one-shot publish sync workflow"
+          git push origin HEAD:master
