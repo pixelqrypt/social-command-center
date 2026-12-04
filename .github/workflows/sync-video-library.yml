@@ -1,0 +1,37 @@
+name: sync video library
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/sync-video-library.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Copy the four changed files
+        run: |
+          set -e
+          BASE=https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/3e3a0e8/twitch-growth-os
+          mkdir -p src/lib/media src/components/twitch/convert
+          curl -fsSL "$BASE/src/lib/media/serverVideos.ts" -o src/lib/media/serverVideos.ts
+          curl -fsSL "$BASE/src/components/twitch/convert/HostedVideos.tsx" -o src/components/twitch/convert/HostedVideos.tsx
+          curl -fsSL "$BASE/src/components/twitch/convert/VideoConverter.tsx" -o src/components/twitch/convert/VideoConverter.tsx
+          curl -fsSL "$BASE/src/vite-env.d.ts" -o src/vite-env.d.ts
+      - name: Commit them
+        run: |
+          git config user.name pixelclip-bot
+          git config user.email bot@users.noreply.github.com
+          git add src/lib/media/serverVideos.ts src/components/twitch/convert/HostedVideos.tsx src/components/twitch/convert/VideoConverter.tsx src/vite-env.d.ts
+          git commit -m "feat(convert): add a server video library so an uploaded MP4 can be converted anywhere"
+          git push origin HEAD:master
+      - name: Remove this workflow
+        run: |
+          git pull --rebase
+          git rm .github/workflows/sync-video-library.yml
+          git commit -m "chore: remove one-shot sync workflow"
+          git push origin HEAD:master
