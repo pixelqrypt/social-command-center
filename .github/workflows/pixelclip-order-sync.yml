@@ -1,0 +1,42 @@
+name: Sync PixelClip tab order
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/pixelclip-order-sync.yml'
+permissions:
+  contents: write
+concurrency:
+  group: pixelclip-order-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Copy App.tsx from ForevertechLLC
+        run: |
+          set -euo pipefail
+          base="https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/deploy/twitch-growth-os/twitch-growth-os"
+          curl -fsSL "$base/src/App.tsx" -o src/App.tsx
+          git status --short
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "pixelclip-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to sync"
+          else
+            git commit -m "feat(layout): move the tab bar above the connect card"
+            git push origin master
+          fi
+      - name: Remove this workflow
+        run: |
+          set -euo pipefail
+          git pull --rebase
+          git rm .github/workflows/pixelclip-order-sync.yml
+          git commit -m "chore: remove one-shot sync workflow"
+          git push origin master
