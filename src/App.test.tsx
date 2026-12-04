@@ -1,20 +1,32 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 describe('App', () => {
-  it('renders the Social Command Center title', () => {
-    render(<App />);
-    expect(screen.getByText('Social Command Center')).toBeDefined();
+  beforeEach(() => {
+    window.localStorage.clear();
   });
 
-  it('renders the Social Manager badge', () => {
+  it('renders the Twitch Growth OS heading', () => {
     render(<App />);
-    expect(screen.getByText('Social Manager')).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Twitch Growth OS' })).toBeDefined();
   });
 
-  it('renders the Producer Tools section', () => {
+  it('exposes every surface from the design', () => {
     render(<App />);
-    expect(screen.getByText('Producer Tools')).toBeDefined();
+    for (const name of ['Live', 'Signals', 'Clips', 'Community', 'Funnel', 'Ops']) {
+      expect(screen.getByRole('tab', { name: new RegExp(name) })).toBeDefined();
+    }
+  });
+
+  it('starts with an empty session instead of invented stream data', () => {
+    render(<App />);
+    expect(screen.getByText('Start a session')).toBeDefined();
+    expect(screen.getByText('Previous sessions')).toBeDefined();
+  });
+
+  it('says capture is not running before it is started', () => {
+    render(<App />);
+    expect(screen.getByText('Not capturing')).toBeDefined();
   });
 });

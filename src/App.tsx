@@ -1,111 +1,363 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { Activity, Atom, Film, HardDrive, Radio, Scissors, Twitch, Youtube } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Sparkles, Share2 } from 'lucide-react';
-import { AccountManager, Platform } from '@/components/social/AccountManager';
-import { UnifiedComposer } from '@/components/social/UnifiedComposer';
-import { Analytics } from '@/components/dashboard/Analytics';
-import { PostInteractionCenter } from '@/components/dashboard/PostInteractionCenter';
-import { AutomationDashboard } from '@/components/automation/AutomationDashboard';
-import { IpfsContentManager } from '@/components/ipfs/IpfsContentManager';
+import { AutoClipStudio } from '@/components/twitch/autoclip/AutoClipStudio';
+import { ClipStudio } from '@/components/twitch/clips/ClipStudio';
+import { CommunityBuildRoom } from '@/components/twitch/community/CommunityBuildRoom';
+import { FunnelConsole } from '@/components/twitch/funnel/FunnelConsole';
+import { LiveHostMode } from '@/components/twitch/host/LiveHostMode';
+import { OpsBoard } from '@/components/twitch/ops/OpsBoard';
+import { SignalLab } from '@/components/twitch/signals/SignalLab';
+import {
+  SourceLibrary,
+  type SeekRequest,
+} from '@/components/twitch/sources/SourceLibrary';
+import { useSignalEngine } from '@/hooks/use-signal-engine';
+import { useGrowthState } from '@/lib/growth/state';
+import { useLocalStorage, uid } from '@/lib/storage';
+import { getRecentVideos, parseTwitchDuration, HelixError } from '@/lib/twitch/helix';
+import type {
+  ClipPlan,
+  TwitchVideo,
+  VideoSource,
+  YouTubeCredentials,
+} from '@/types/twitch-growth';
+import { toast } from 'sonner';
 
 function App() {
-  const [connectedPlatforms, setConnectedPlatforms] = useState<Record<Platform, boolean>>({
-    twitter: true,
-    facebook: false,
-    linkedin: false,
-    instagram: false
-  });
+  const growth = useGrowthState();
+  const engine = useSignalEngine();
+  const [tab, setTab] = useState('live');
+  const [pinned, setPinned] = useState<string[]>([]);
+  const [plans, setPlans] = useState<ClipPlan[]>([]);
+  const [videos, setVideos] = useState<TwitchVideo[]>([]);
+  const [loadingVideos, setLoadingVideos] = useState(false);
+  const [sources, setSources] = useLocalStorage<VideoSource[]>('tgos.sources.v1', []);
+  const [activeSourceId, setActiveSourceId] = useLocalStorage<string | null>(
+    'tgos.active-source.v1',
+    null,
+  );
+  const [youtubeCredentials, setYouTubeCredentials] = useLocalStorage<YouTubeCredentials | null>(
+    'tgos.youtube.v1',
+    null,
+  );
+  const [seekRequest, setSeekRequest] = useState<SeekRequest | null>(null);
+
+  const activeSource = sources.find((source) => source.id === activeSourceId) ?? null;
+  const liveChatSources = sources.filter(
+    (source) => source.kind === 'youtube' && Boolean(source.liveChatId),
+  );
+
+  const togglePin = useCallback((momentId: string) => {
+    setPinned((previous) =>
+      previous.includes(momentId)
+        ? previous.filter((id) => id !== momentId)
+        : [...previous, momentId],
+    );
+  }, []);
+
+  const addSource = useCallback(
+    (source: VideoSource) => {
+      const existing = source.url ? sources.find((item) => item.url === source.url) : undefined;
+      if (existing) {
+        setActiveSourceId(existing.id);
+        toast.info('That link is already in your library.');
+        return;
+      }
+      setSources([source, ...sources]);
+      setActiveSourceId(source.id);
+    },
+    [sources, setActiveSourceId, setSources],
+  );
+
+  const updateSource = useCallback(
+    (id: string, patch: Partial<VideoSource>) => {
+      setSources(sources.map((source) => (source.id === id ? { ...source, ...patch } : source)));
+    },
+    [sources, setSources],
+  );
+
+  const removeSource = useCallback(
+    (id: string) => {
+      setSources(sources.filter((source) => source.id !== id));
+      if (activeSourceId === id) setActiveSourceId(null);
+    },
+    [activeSourceId, setActiveSourceId, setSources, sources],
+  );
+
+  const seekSource = useCallback((ms: number) => {
+    setSeekRequest({ ms, nonce: Date.now() });
+    setTab('sources');
+  }, []);
+
+  const loadVideos = useCallback(async () => {
+    if (!growth.credentials?.userId) {
+      toast.error('Connect Twitch first — listing broadcasts needs a user id.');
+      return;
+    }
+    setLoadingVideos(true);
+    try {
+      const list = await getRecentVideos(growth.credentials.userId, growth.credentials, 12);
+      setVideos(list);
+      toast.success(
+        list.length === 0 ? 'No archived broadcasts on this channel.' : `Loaded ${list.length} broadcast(s).`,
+      );
+    } catch (error) {
+      toast.error(error instanceof HelixError ? error.message : 'Could not load VODs.');
+    } finally {
+      setLoadingVideos(false);
+    }
+  }, [growth.credentials]);
+
+  const addVodSource = useCallback(
+    (video: TwitchVideo) => {
+      const existing = sources.find(
+        (source) => source.kind === 'twitch-vod' && source.externalId === video.id,
+      );
+      if (existing) {
+        setActiveSourceId(existing.id);
+        toast.info('That broadcast is already in your library.');
+        return;
+      }
+      const source: VideoSource = {
+        id: uid(),
+        kind: 'twitch-vod',
+        title: video.title,
+        url: video.url,
+        externalId: video.id,
+        fileName: null,
+        fileSize: null,
+        durationS: parseTwitchDuration(video.duration) || null,
+        width: null,
+        height: null,
+        thumbnailUrl: video.thumbnailUrl,
+        addedAt: Date.now(),
+        notes: '',
+        hasLocalFile: false,
+        liveChatId: null,
+      };
+      setSources([source, ...sources]);
+      setActiveSourceId(source.id);
+      toast.success('Added to Video sources.');
+    },
+    [setActiveSourceId, setSources, sources],
+  );
+
+  const captureYouTube = useCallback(
+    (source: VideoSource) => {
+      if (!youtubeCredentials) {
+        toast.error('Add YouTube credentials first.');
+        return;
+      }
+      if (!source.liveChatId) {
+        toast.error('That video is not live, so it has no live chat.');
+        return;
+      }
+      engine.startYouTube({
+        liveChatId: source.liveChatId,
+        credentials: youtubeCredentials,
+        label: source.title,
+      });
+      setTab('signals');
+      toast.success(`Capturing “${source.title}”.`);
+    },
+    [engine, youtubeCredentials],
+  );
+
+  const connected = Boolean(growth.credentials);
+  const youtubeConnected = Boolean(youtubeCredentials);
+  const live = engine.status === 'connected';
+  const capturingLabel =
+    engine.platform === 'youtube' ? engine.channel || 'YouTube chat' : `#${engine.channel}`;
 
   return (
-    <div className="min-h-screen bg-background pb-20 font-sans text-foreground">
-      <div className="container mx-auto py-8 space-y-8 px-4 md:px-6">
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div className="min-h-screen bg-background pb-16 font-sans text-foreground">
+      <div className="container mx-auto space-y-6 px-4 py-6 md:px-6 md:py-8">
+        <header className="flex flex-col justify-between gap-4 border-b pb-5 md:flex-row md:items-center">
           <div>
-            <h1 className="text-4xl font-black tracking-tight">Social Command Center</h1>
-            <p className="text-muted-foreground mt-2 text-lg">Manage your digital presence and analyze performance.</p>
-          </div>
-          <div className="flex bg-muted p-1 rounded-lg">
-             <div className="px-4 py-2 rounded-md text-sm font-medium bg-background shadow-sm text-foreground flex items-center">
-                <Share2 className="w-4 h-4 mr-2" />
-                Social Manager
-             </div>
-          </div>
-        </div>
-
-        {/* Producer Tools Section */}
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Tabs defaultValue="compose" className="w-full">
-            <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-               <h2 className="text-2xl font-bold tracking-tight self-start md:self-center">Producer Tools</h2>
-               <TabsList className="grid w-full md:w-[600px] grid-cols-4">
-                 <TabsTrigger value="compose">Compose</TabsTrigger>
-                 <TabsTrigger value="automation">Automation</TabsTrigger>
-                 <TabsTrigger value="ipfs">IPFS Manager</TabsTrigger>
-                 <TabsTrigger value="analytics">Analytics</TabsTrigger>
-                 <TabsTrigger value="interact">Interact</TabsTrigger>
-               </TabsList>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Twitch className="h-5 w-5" />
+              </span>
+              <h1 className="text-3xl font-black tracking-tight">Twitch Growth OS</h1>
+              <Badge variant="outline" className="gap-1.5">
+                <Atom className="h-3 w-3" />
+                QAOA clip selection
+              </Badge>
+              <Badge variant="outline" className="gap-1.5">
+                <Youtube className="h-3 w-3" />
+                YouTube chat
+              </Badge>
             </div>
-            
-            <TabsContent value="compose" className="space-y-6">
-              {/* Connected Accounts Section */}
-              <div className="space-y-4 mb-8">
-                <h2 className="text-xl font-semibold tracking-tight">Connected Accounts</h2>
-                <AccountManager onAccountsChange={setConnectedPlatforms} />
-              </div>
+            <p className="mt-2 max-w-2xl text-muted-foreground">
+              Chat-powered moment detection for live streams on Twitch and YouTube: find the spikes, plan the clips,
+              caption them from what the room actually said, and put any video — a link or a local file — behind the
+              timestamps.
+            </p>
+          </div>
 
-              <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
-                {/* AI Generator Info - Left Column */}
-                <div className="lg:col-span-1 space-y-6">
-                  <Card className="border-primary/20 shadow-lg bg-gradient-to-br from-background to-muted/50">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Sparkles className="h-5 w-5 text-primary" />
-                        AI Power Features
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4 text-sm text-muted-foreground">
-                      <p>
-                        Boost your workflow with our integrated AI tools:
-                      </p>
-                      <ul className="list-disc pl-4 space-y-2">
-                        <li><strong>Smart Compose:</strong> Generate engaging captions instantly.</li>
-                        <li><strong>Image Gen:</strong> Create unique visuals with DALL-E 3.</li>
-                        <li><strong>Auto-Tagging:</strong> Intelligent hashtag suggestions.</li>
-                        <li><strong>Sentiment Analysis:</strong> Check tone before posting.</li>
-                      </ul>
-                    </CardContent>
-                  </Card>
-                </div>
+          <div className="flex flex-col items-start gap-2 md:items-end">
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant={connected ? 'default' : 'outline'} className="gap-1.5">
+                {connected ? <Twitch className="h-3 w-3" /> : <HardDrive className="h-3 w-3" />}
+                {connected ? growth.credentials?.displayName || growth.credentials?.login : 'Local-first'}
+              </Badge>
+              <Badge variant={youtubeConnected ? 'default' : 'outline'} className="gap-1.5">
+                <Youtube className="h-3 w-3" />
+                {youtubeConnected
+                  ? youtubeCredentials?.channelTitle || 'YouTube connected'
+                  : 'YouTube not connected'}
+              </Badge>
+              <Badge variant={live ? 'default' : 'outline'} className="gap-1.5">
+                <Radio className="h-3 w-3" />
+                {live ? `Capturing ${capturingLabel}` : 'Not capturing'}
+              </Badge>
+              {engine.report ? (
+                <Badge variant="secondary" className="gap-1.5">
+                  <Activity className="h-3 w-3" />
+                  {engine.report.moments.length} moment(s)
+                </Badge>
+              ) : null}
+              {sources.length > 0 ? (
+                <Badge variant="outline" className="gap-1.5">
+                  <Film className="h-3 w-3" />
+                  {sources.length} source(s)
+                </Badge>
+              ) : null}
+            </div>
+            <p className="max-w-xs text-xs text-muted-foreground md:text-right">
+              Sessions, ideas, sources and captions live in this browser. No account, no tracking.
+            </p>
+          </div>
+        </header>
 
-                {/* Main Composer - Right Column */}
-                <div className="lg:col-span-2">
-                  <UnifiedComposer connectedPlatforms={connectedPlatforms} />
-                </div>
-              </div>
-            </TabsContent>
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
+          <TabsList className="mb-6 grid h-auto w-full grid-cols-4 gap-1 p-1 lg:grid-cols-8">
+            <TabsTrigger value="live">Live</TabsTrigger>
+            <TabsTrigger value="signals">
+              Signals
+              {engine.report ? (
+                <span className="ml-1.5 rounded bg-primary/10 px-1.5 text-xs tabular-nums">
+                  {engine.report.moments.length}
+                </span>
+              ) : null}
+            </TabsTrigger>
+            <TabsTrigger value="sources">
+              Sources
+              {sources.length > 0 ? (
+                <span className="ml-1.5 rounded bg-primary/10 px-1.5 text-xs tabular-nums">
+                  {sources.length}
+                </span>
+              ) : null}
+            </TabsTrigger>
+            <TabsTrigger value="clips">Clips</TabsTrigger>
+            <TabsTrigger value="autoclip">
+              <Scissors className="mr-1 h-3.5 w-3.5" />
+              AutoClip
+            </TabsTrigger>
+            <TabsTrigger value="community">Community</TabsTrigger>
+            <TabsTrigger value="funnel">Funnel</TabsTrigger>
+            <TabsTrigger value="ops">Ops</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="automation" className="space-y-6">
-              <AutomationDashboard />
-            </TabsContent>
+          <TabsContent value="live" className="space-y-6">
+            <LiveHostMode growth={growth} onNavigate={setTab} />
+          </TabsContent>
 
-            <TabsContent value="ipfs" className="space-y-6">
-              <IpfsContentManager />
-            </TabsContent>
+          <TabsContent value="signals" className="space-y-6">
+            <SignalLab
+              engine={engine}
+              credentials={growth.credentials}
+              onSaveCredentials={growth.saveCredentials}
+              youtubeCredentials={youtubeCredentials}
+              onSaveYouTubeCredentials={setYouTubeCredentials}
+              youtubeSources={liveChatSources}
+              activeSource={activeSource}
+              pinned={pinned}
+              onTogglePin={togglePin}
+              videos={videos}
+              onAddVodSource={addVodSource}
+              onLoadVideos={loadVideos}
+              loadingVideos={loadingVideos}
+            />
+          </TabsContent>
 
-            <TabsContent value="analytics" className="space-y-6">
-              <Analytics />
-            </TabsContent>
+          <TabsContent value="sources" className="space-y-6">
+            <SourceLibrary
+              sources={sources}
+              activeSourceId={activeSourceId}
+              onAdd={addSource}
+              onUpdate={updateSource}
+              onRemove={removeSource}
+              onSelect={setActiveSourceId}
+              twitchCredentials={growth.credentials}
+              youtubeCredentials={youtubeCredentials}
+              seekRequest={seekRequest}
+              onSeekHandled={() => setSeekRequest(null)}
+              onCaptureLiveChat={captureYouTube}
+            />
+          </TabsContent>
 
-            <TabsContent value="interact" className="space-y-6">
-              <PostInteractionCenter />
-            </TabsContent>
-          </Tabs>
-        </div>
+          <TabsContent value="clips" className="space-y-6">
+            <ClipStudio
+              report={engine.report}
+              credentials={growth.credentials}
+              channel={engine.channel || growth.credentials?.login || ''}
+              sessionTitle={growth.activeSession?.title ?? ''}
+              source={activeSource}
+              pinned={pinned}
+              plans={plans}
+              setPlans={setPlans}
+              onGoToSignals={() => setTab('signals')}
+              onSeekSource={seekSource}
+            />
+          </TabsContent>
+
+          <TabsContent value="autoclip" className="space-y-6">
+            <AutoClipStudio
+              sources={sources}
+              activeSourceId={activeSourceId}
+              youtubeCredentials={youtubeCredentials}
+            />
+          </TabsContent>
+
+          <TabsContent value="community" className="space-y-6">
+            <CommunityBuildRoom growth={growth} />
+          </TabsContent>
+
+          <TabsContent value="funnel" className="space-y-6">
+            <FunnelConsole growth={growth} />
+          </TabsContent>
+
+          <TabsContent value="ops" className="space-y-6">
+            <OpsBoard growth={growth} />
+          </TabsContent>
+        </Tabs>
+
+        <footer className="border-t pt-4 text-xs text-muted-foreground">
+          <p>
+            Moment detection reads your chat text. Clip selection is a QUBO solved with QAOA on a browser
+            statevector simulator, with the same circuit exported as OpenQASM 3 for IBM Quantum. Captions are
+            assembled from the quoted chat or your own transcript, never generated by a model. AutoClip cuts
+            clips on this device with FFmpeg; its moment detection measures loudness only and never claims to
+            understand the video. Nothing is posted on your behalf without pressing Post.
+          </p>
+          <p className="mt-1">
+            Design:{' '}
+            <a
+              className="underline underline-offset-2 hover:text-foreground"
+              href="https://github.com/pixelqrypt/social-command-center/blob/master/docs/superpowers/specs/2026-07-26-twitch-growth-os-design.md"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Twitch Growth OS spec
+            </a>
+          </p>
+        </footer>
       </div>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
