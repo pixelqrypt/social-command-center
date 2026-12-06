@@ -7,6 +7,11 @@ what the room actually said. **AutoClip** then cuts, reframes and renders those 
 MP4s on your machine, and can post them — YouTube directly, everything else through a relay you
 control.
 
+Clips can also be asked for out loud. The Live tab listens for **clip this**, **clipea esto**,
+**clipe isso**, **剪这段** and whatever else you type into its keyword box, and cuts the seconds
+before the word. AutoClip finds the same words in a pasted transcript. Everything the recogniser
+can do — and cannot — is written down in the Live clipping section below.
+
 Design doc: [`docs/superpowers/specs/2026-07-26-twitch-growth-os-design.md`](docs/superpowers/specs/2026-07-26-twitch-growth-os-design.md)
 
 ## What actually works
@@ -16,14 +21,17 @@ Design doc: [`docs/superpowers/specs/2026-07-26-twitch-growth-os-design.md`](doc
 | **Live**       | Session lifecycle, run-of-show agenda, prompt deck, CTA quick-launch with tracked links, notes, event timeline.                     |
 | **Signals**    | Live Twitch IRC capture over WebSocket (no token needed), YouTube live-chat polling (OAuth), chat-log import, z-score detection.    |
 | **Sources**    | Add any video URL or local video file, probe duration/dimensions/thumbnail, play it, and seek to any clip timestamp.               |
+| **Convert**    | Paste a direct video link or pick a file, turn it into H.264/AAC MP4 in the browser, and optionally keep a copy on the app's server. |
 | **Clips**      | QUBO build, QAOA statevector solve + exact cross-check, single and compound clip plans, captions, timestamp deep links, export.     |
-| **AutoClip**   | Loudness-based moment detection, 9:16 / 16:9 / 1:1 crops, burned-in captions from your transcript, real FFmpeg renders in the browser. |
+| **AutoClip**   | Loudness-based moment detection, platform presets (Shorts, TikTok, Reels, YouTube, square), burned-in captions and meme text, real FFmpeg renders in the browser. |
+| **Live**       | Screen-capture clipping while you play: rolling buffer, loud-moment detection, instant cut, one-button Twitch/YouTube connect.      |
 | **Community**  | Idea intake, votes, duplicate merge, promotion into the backlog, polls with vote tallies and winners.                              |
 | **Funnel**     | CTA library, UTM campaign links attributed to session + prompt, launch history.                                                   |
 | **Ops**        | Backlog columns, priority from votes, GitHub issue links, deploy dashboards, session progress.                                     |
 
 Everything is stored in `localStorage` (plus IndexedDB for video files). There is no account,
-no server-side database and no telemetry.
+no server-side database and no telemetry. The one exception is deliberate: a video you upload in
+**Convert → step 3** is written to the app server's disk so it can be picked again elsewhere.
 
 ## AutoClip: cutting clips in the browser
 
@@ -43,7 +51,12 @@ reimplements the part that matters on top of **ffmpeg.wasm**:
    each a real libass style (font size scaled to the canvas, outline, box or shadow, placement).
    **Match a screenshot** reads an image on this device, finds its most vivid colour and uses it
    as the Brand/Neon accent, so captions match the channel instead of a preset.
-5. **Render.** ffmpeg.wasm cuts the window, scales and centre-crops to the chosen aspect
+5. **Meme text.** Optional top and bottom lines, drawn as a second libass pass over the whole
+   clip: white bold capitals with a black outline, sized to fit the frame and cut with `…`
+   rather than running off the edge. When captions are on, the caption block moves up so the two
+   never overlap. This follows [meme-maker](https://github.com/SudoDEMON/meme-maker) (ISC), which
+   draws top/bottom captions before the crop; here the same idea is an ASS overlay.
+6. **Render.** ffmpeg.wasm cuts the window, scales and centre-crops to the chosen aspect
    (1080×1920, 1920×1080 or 1080×1080), encodes H.264/AAC and returns an MP4 you can download.
    Rendering is single-threaded WASM, so a 30 s clip takes tens of seconds; nothing is uploaded.
 
@@ -60,6 +73,69 @@ It cannot fetch a watch page — and it does not train anything: detection is a
 loudness heuristic, not a model. To clip an episode you either own or are allowed to use, export
 the MP4 (YouTube Studio → Download for your own uploads) and drop it into Sources. Templates,
 captions and posting then apply to it normally.
+
+## Live clipping: cutting clips while you play
+
+The **Live** tab records a window you pick with the browser's own screen capture
+(`getDisplayMedia`), keeps a rolling buffer on the device, and cuts a clip when the captured
+audio gets loud. It is the same loudness rule AutoClip uses on a file, running while the stream
+is still going.
+
+1. **Capture.** Three buttons choose which tab the browser's picker opens on: **Entire screen**
+   (`displaySurface: monitor`), **Browser window** (`browser`) and **App window** (`window`).
+   They are hints — the picker always shows the full list. To clip an OBS scene, pick the OBS
+   preview or a projector window under **App window**. A phone browser has no screen capture.
+   Turn on **Share audio** when it is offered. Opera and some Linux setups only hand over audio
+   for a tab; when no audio arrives the panel offers **Use my microphone**, which both detects
+   loud moments and is mixed into the recording, so the clip is not silent.
+2. **Cut.** **Auto** opens a moment when the level rises 9 dB above the median of the last 30 s
+   and closes it after 1.5 s back near that baseline, keeping 8 s of lead-in and 2 s of tail.
+   **Manual** cuts only when you press **Clip the last 30 s**. Length is 15/30/45/60 s.
+3. **Say the word.** The **Say the word** card listens through the browser's own speech
+   recognition (`SpeechRecognition` / `webkitSpeechRecognition`, nothing shipped by this app)
+   and cuts on the first configured phrase it hears, in either mode, at most once every 10 s.
+   The default list covers English (*clip this*, *clip it*, *start clipping*, *clippers*),
+   Spanish (*clipea esto*, *cliperos*, *corta el clip*), Portuguese (*clipe isso*, *corta o clipe*)
+   and Chinese (剪这段, 切片, 剪辑). The box is editable, so any word or phrase a creator wants —
+   including one they invent — works; the list is shared with AutoClip. A hit keeps 20 s before
+   the word and 3 s after it. The recogniser listens to the **microphone**, so it hears the
+   creator and whatever the speakers play; it cannot listen to the captured tab directly, and the
+   panel says so. Chrome and Edge expose it, some Chromium builds (Opera among them) do not — when
+   it is missing the card says that instead of pretending to listen.
+4. **Keep.** Each clip appears with a player, **Download**, and **Add to Sources**, so AutoClip,
+   Clips and the rest of the app can use it. Meme text and the caption look come from the
+   AutoClip settings, so the two tabs stay in step.
+
+The recording is one segment: chunk 0 carries the WebM header, so dropping it would make the
+rest undecodable. The buffer therefore rotates only while the stream is quiet (after 45 s, or
+forced at 90 s), which keeps a moment from being split across two recordings and keeps the blob
+handed to the wasm encoder small.
+
+The first cut downloads the 32 MB video engine once and reuses it afterwards; loading is capped at
+3 minutes, and a cut is capped at 90 s–6 min depending on clip length. When either cap is hit the
+clip is not lost: the panel reports it and saves the uncut WebM with a note, so “Cutting…” can
+never sit there forever. The card shows which stage it is on — loading the engine, preparing,
+encoding — with a running second count.
+
+**AutoClip and spoken words.** A video file alone cannot be searched for speech: the browser has
+no way to transcribe it, and AutoClip's file detection is loudness only. With a transcript pasted
+into step 5 (`.srt`, `.vtt` or timed lines), **Find spoken words** turns every line containing one
+of the keywords into a candidate, and a normal run of **Detect** merges those with the loudness
+peaks instead of duplicating them.
+
+**Leaving the tab.** Recording keeps running when the tab is in the background — switching to the
+game is the normal case, not a special one. Loudness sampling, buffer rotation and the elapsed
+timer are driven by the recorder's own one-second chunks (and a worker timer), not only by
+`setInterval`, which browsers clamp to about once a minute in a hidden tab. The screen is held
+awake with the Screen Wake Lock API while capturing, so a sleeping display cannot freeze the
+share, and the lock is re-taken when the tab comes back. Speech recognition, which stops itself
+on silence, is re-opened on the same heartbeat instead of waiting on a throttled timer. Only
+**Stop**, closing the tab, or the browser's own “Stop sharing” ends a capture.
+
+Stated plainly: the tab has to stay open (in the background is fine), the buffer is memory only,
+and a browser cannot download a Twitch/YouTube/Kick stream URL — screen sharing is the supported
+route. Loudness is not understanding, so a quiet-but-funny moment is not found automatically:
+press the button, or say the word.
 
 ## Publishing: what can actually post
 
@@ -192,24 +268,63 @@ Adding a file has three routes: the **Choose file** picker, **drag and drop**, o
 system file dialog, which is what the in-panel preview does. Expiring, IP-signed CDN links such
 as `googlevideo.com/videoplayback` cannot be played or clipped here; export the file instead.
 
+## Uploading a video to the server (Convert → step 3)
+
+Conversion always happens in the tab with FFmpeg WebAssembly. Step 3 additionally stores an
+uploaded MP4 on the app's own Node server, so the file can be picked again on another device or by
+someone you send the link to. The server never transcodes: it streams the body to disk and hands
+the bytes back with `Range` support.
+
+That backend is `server.mjs` + `api/videos.js` (`npm start`), which needs a long-lived process with
+a disk — the Render web service — not a Vercel function, whose request body is capped at a few
+megabytes and which has no writable storage that outlives the request. On Vercel the endpoint
+answers `501` and says exactly that.
+
+| Endpoint                  | What it does                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `GET /api/videos`         | list stored videos (`id`, `name`, `size`, `type`, `addedAt`, `url`)            |
+| `GET /api/videos?id=…`    | the file; `206` for `Range` requests, `&download=1` sends it as an attachment   |
+| `POST /api/videos`        | the raw file as the body, with `Content-Type: video/*` and `X-Filename`        |
+| `DELETE /api/videos?id=…` | remove one file                                                               |
+
+| Variable             | Default       | Meaning                                                          |
+| -------------------- | ------------- | ---------------------------------------------------------------- |
+| `MEDIA_DIR`          | `./var/media` | where uploads are written                                        |
+| `MEDIA_MAX_BYTES`    | `1073741824`  | largest accepted upload (1 GiB)                                  |
+| `MEDIA_UPLOAD_KEY`   | unset (open)  | when set, `POST`/`DELETE` must send `X-Upload-Key: <value>`       |
+| `VITE_MEDIA_API_URL` | Render URL    | where the page finds the server; `same-origin` uses the page's host |
+
+Stored files sit behind unguessable UUID links, but they are **not private**: anyone with a link
+can download one. The disk is ephemeral too — a redeploy or restart clears uploads — and the card
+says both. Set `MEDIA_UPLOAD_KEY` on the server if uploads must require a key, and
+`VITE_MEDIA_API_URL` if the backend moves to another host.
+
 ## Architecture
 
 ```
 api/twitch.js                     Vercel function: allowlisted Helix proxy, no stored secrets
 api/youtube.js                    Vercel function: allowlisted YouTube Data API proxy
+api/videos.js                     Node server: video upload store, streamed to disk, Range support
+server.mjs                        Long-lived Node server (Render): dist + /api handlers
+src/lib/media/serverVideos.ts     Client for the upload store: list, upload, read back, remove
+src/lib/media/convert.ts          File -> H.264/AAC MP4 with ffmpeg.wasm, on the device
 src/lib/twitch/helix.ts           Typed Helix client (users, streams, videos, clips, validate)
 src/lib/twitch/chat.ts            IRCv3 WebSocket client, tags, reconnect with backoff
 src/lib/youtube/api.ts            YouTube client: videos, liveBroadcasts, liveChatMessages
 src/lib/sources/url.ts            Link parsing, timestamp deep links, embed URLs
 src/lib/sources/probe.ts          Duration/dimensions/thumbnail probing for URLs and files
 src/lib/sources/db.ts             IndexedDB blob store for local video files
-src/lib/autoclip/types.ts         Shared autoclipper vocabulary and aspect presets
+src/lib/autoclip/types.ts         Shared autoclipper vocabulary, platform export presets
 src/lib/autoclip/detect.ts        Loudness profile, window scoring, audio decoding
 src/lib/autoclip/transcript.ts    SRT/VTT parsing, caption text, ASS documents for libass
 src/lib/autoclip/ffmpeg.ts        ffmpeg.wasm loader, filter graph, render + progress
 src/lib/autoclip/templates.ts     Six libass caption templates, ASS colours, accent handling
+src/lib/autoclip/meme.ts          Classic top/bottom meme text, auto-fit sizes, ASS overlay
 src/lib/autoclip/palette.ts       Accent extraction from a screenshot (vivid-colour histogram)
 src/lib/autoclip/plan.ts          Candidates + cues -> jobs, metadata, file names
+src/lib/live/detect.ts            Loud-moment detector for live capture (baseline + threshold)
+src/lib/live/segment.ts           Recording segment offsets, rotation rule, timers
+src/components/twitch/live/LiveClipper.tsx  Live panel: capture, buffer, auto-cut, clips
 src/lib/publish/platforms.ts      What each network needs, and how it is reached
 src/lib/publish/youtube.ts        Resumable upload, byte progress, Google error messages
 src/lib/cloud/client.ts           Env-gated Supabase client (app runs without it)
@@ -296,12 +411,16 @@ the two functions under `api/` (1 GB, 30 s), the SPA fallback and cache headers.
    **Pull** it onto another device. Pull replaces the local workspace wholesale, so push first
    when this device is ahead. Twitch/YouTube tokens and local video files are never uploaded.
 
-**Render.** This app needs no Render service: the UI is static and the only two server-side pieces
-are the Vercel functions above. A Render web service becomes relevant only for the posting relay
-(`src/lib/publish/relay.ts` documents the contract) because TikTok, Instagram, X, Facebook and
-LinkedIn reject browser uploads. That service must hold your platform app credentials, which is
-why it is not included here: deploy it with your own client IDs and secrets, and paste its URL and
-relay token into **AutoClip → Publish**.
+**Render (the upload server).** The video library needs a process with a disk, so it runs on a
+Render web service: root directory `twitch-growth-os`, build `npm ci --include=dev && npm run
+build`, start `npm run start`. That service serves the same SPA and adds `/api/videos`; it
+auto-deploys from the branch it is pointed at. Render's disk is ephemeral, so uploads disappear on
+a redeploy — attach a persistent disk and set `MEDIA_DIR` to its mount path if they must stay.
+
+**Render (the posting relay).** Separate and optional: TikTok, Instagram, X, Facebook and LinkedIn
+reject browser uploads, so a relay (`src/lib/publish/relay.ts` documents the contract) must hold
+your platform app credentials. It is not included here: deploy it with your own client IDs and
+secrets, and paste its URL and relay token into **AutoClip → Publish**.
 
 This workspace has no Vercel token, so deployment is the one step that has to run from your side:
 `npx vercel --prod` after `vercel login`, or the dashboard's Git import.
@@ -334,6 +453,17 @@ impossible in a browser.
 AutoClip ([zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip), MIT) defines the
 auto-clipping workflow this tab follows. This implementation shares no code with it: the
 original is Python/Tauri, this one is TypeScript + ffmpeg.wasm.
+
+Meme text ([SudoDEMON/meme-maker](https://github.com/SudoDEMON/meme-maker), ISC) is the model
+for the top/bottom overlay: captions drawn with the picture, each line positioned and sized on
+its own. That project renders with ffmpeg `drawtext` on the command line; this one builds a
+second ASS document so it runs inside ffmpeg.wasm.
+
+Platform presets — Shorts, TikTok, Reels, YouTube, square — follow the way
+[clipcutter](https://github.com/pandeymynk/clipcutter),
+[auto-video-editor](https://github.com/kiy0ni/auto-video-editor) and
+[Prompt2Clip](https://github.com/Jit-Roy/Prompt2Clip) organise their output: pick the platform,
+and its canvas and length limits are applied for you.
 
 ## License
 
