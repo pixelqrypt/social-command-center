@@ -1,0 +1,29 @@
+name: sync live tab fix
+on:
+  push:
+    paths:
+      - .github/workflows/sync-live-tab.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Copy the live clipper files
+        run: |
+          set -euo pipefail
+          BASE=https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/ed3e9cbf3a49fd7caf7d4b8e9ce28c8307975597/twitch-growth-os
+          curl -fsSL "$BASE/src/App.tsx" -o src/App.tsx
+          curl -fsSL "$BASE/src/components/twitch/live/LiveClipper.tsx" -o src/components/twitch/live/LiveClipper.tsx
+          curl -fsSL "$BASE/src/lib/live/clip-store.ts" -o src/lib/live/clip-store.ts
+          curl -fsSL "$BASE/README.md" -o README.md
+          git config user.name pixelqrypt
+          git config user.email pixelqrypt@users.noreply.github.com
+          git add src/App.tsx src/components/twitch/live/LiveClipper.tsx src/lib/live/clip-store.ts README.md
+          git commit -m "fix(live): keep the capture and the clips across tab switches"
+          git rm .github/workflows/sync-live-tab.yml
+          git commit -m "chore: remove the sync workflow"
+          git push origin HEAD:master
