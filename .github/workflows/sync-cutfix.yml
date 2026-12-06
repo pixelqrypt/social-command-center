@@ -1,0 +1,36 @@
+name: sync-cutfix
+on:
+  push:
+    paths:
+      - .github/workflows/sync-cutfix.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Copy changed files
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/0dc758c188ed2244abb7dba690d6020ad231187e/twitch-growth-os
+          for file in \
+            src/lib/autoclip/ffmpeg.ts \
+            src/components/twitch/live/LiveClipper.tsx \
+            src/components/twitch/autoclip/AutoClipStudio.tsx; do
+            curl -fsSL "$base/$file" -o "$file"
+          done
+          git status --short
+      - name: Commit, remove this workflow, push
+        run: |
+          set -euo pipefail
+          git config user.name "pixelclip-sync"
+          git config user.email "sync@users.noreply.github.com"
+          git add src
+          git commit -m "fix(clip): cap engine load and encode time, show the stage"
+          git rm .github/workflows/sync-cutfix.yml
+          git commit -m "chore: remove the sync workflow"
+          git push origin master
