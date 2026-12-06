@@ -1,0 +1,32 @@
+name: sync-live2
+on:
+  push:
+    paths:
+      - .github/workflows/sync-live2.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Copy changed file
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/e7af25b0634e030bbd5834b7fedc657890d84f38/twitch-growth-os
+          mkdir -p src/components/twitch/live
+          curl -fsSL "$base/src/components/twitch/live/LiveClipper.tsx" -o src/components/twitch/live/LiveClipper.tsx
+          git status --short
+      - name: Commit, remove this workflow, push
+        run: |
+          set -euo pipefail
+          git config user.name "pixelclip-sync"
+          git config user.email "sync@users.noreply.github.com"
+          git add src/
+          git commit -m "feat(live): screen, browser window or app window capture with microphone fallback"
+          git rm .github/workflows/sync-live2.yml
+          git commit -m "chore: remove the sync workflow"
+          git push origin master
