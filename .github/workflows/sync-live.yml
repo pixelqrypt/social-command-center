@@ -1,0 +1,38 @@
+name: sync-live
+on:
+  push:
+    paths:
+      - .github/workflows/sync-live.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Copy changed files
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/d432093a5f5348fa5fa73e1d7b866983420149b6/twitch-growth-os
+          mkdir -p src/lib/live src/components/twitch/live
+          for f in \
+            src/lib/live/detect.ts \
+            src/lib/live/segment.ts \
+            src/components/twitch/live/LiveClipper.tsx \
+            src/App.tsx; do
+            curl -fsSL "$base/$f" -o "$f"
+          done
+          git status --short
+      - name: Commit, remove this workflow, push
+        run: |
+          set -euo pipefail
+          git config user.name "pixelclip-sync"
+          git config user.email "sync@users.noreply.github.com"
+          git add src/
+          git commit -m "feat(live): clip loud moments from a shared game window while you play"
+          git rm .github/workflows/sync-live.yml
+          git commit -m "chore: remove the sync workflow"
+          git push origin master
