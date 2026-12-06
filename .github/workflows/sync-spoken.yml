@@ -1,0 +1,41 @@
+name: sync-spoken
+on:
+  push:
+    paths:
+      - .github/workflows/sync-spoken.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Copy changed files
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/pixelqrypt/ForevertechLLC/f0e64ad5abb03d5166e9b752ddde341c0a19af45/twitch-growth-os
+          mkdir -p src/lib/live src/lib/autoclip src/components/twitch/live src/components/twitch/autoclip
+          for file in \
+            index.html \
+            src/App.tsx \
+            src/components/twitch/live/LiveClipper.tsx \
+            src/components/twitch/autoclip/AutoClipStudio.tsx \
+            src/lib/live/keywords.ts \
+            src/lib/live/speech.ts \
+            src/lib/autoclip/keyword-cues.ts; do
+            curl -fsSL "$base/$file" -o "$file"
+          done
+          git status --short
+      - name: Commit, remove this workflow, push
+        run: |
+          set -euo pipefail
+          git config user.name "pixelclip-sync"
+          git config user.email "sync@users.noreply.github.com"
+          git add index.html src
+          git commit -m "feat(clip): cut a clip when a spoken trigger word is heard"
+          git rm .github/workflows/sync-spoken.yml
+          git commit -m "chore: remove the sync workflow"
+          git push origin master
