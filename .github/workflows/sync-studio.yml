@@ -1,0 +1,40 @@
+name: Sync PixelClip from ForevertechLLC
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.actor != 'pixelclip-sync'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch ForevertechLLC at fc1e45d
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/pixelqrypt/ForevertechLLC.git /tmp/src
+          git -C /tmp/src fetch --depth 1 origin fc1e45d
+          git -C /tmp/src checkout fc1e45d
+
+      - name: Replace workspace
+        run: |
+          set -euo pipefail
+          rsync -a --delete --exclude '.git' --exclude '.github' /tmp/src/ ./
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          rm -f .github/workflows/sync-studio.yml
+          git config user.name pixelclip-sync
+          git config user.email sync@pixelclip.tech
+          git add -A
+          git commit -m "chore: sync PixelClip fc1e45d" || echo "nothing to commit"
+          git push origin HEAD:master
