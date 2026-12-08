@@ -1,0 +1,52 @@
+name: sync studio
+
+# One-shot: copies the merged AutoClip & Publish tab from the source repo at the
+# commit below, then removes this workflow in the same commit.
+on:
+  push:
+    paths:
+      - .github/workflows/sync-studio.yml
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the Studio files and push
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA=5154907c06a75e4de2b84423a4bdf57a7eb8956b
+          curl -fsSL "https://codeload.github.com/pixelqrypt/ForevertechLLC/tar.gz/${SHA}" -o /tmp/src.tgz
+          mkdir -p /tmp/src
+          tar -xzf /tmp/src.tgz -C /tmp/src --strip-components=1
+          SRC=/tmp/src/twitch-growth-os
+
+          for f in \
+            src/App.tsx \
+            src/components/twitch/autoclip/AutoClipStudio.tsx \
+            src/components/twitch/publish/PublishTargets.tsx \
+            src/components/twitch/studio/Studio.tsx \
+            src/lib/autoclip/ffmpeg-args.test.ts \
+            src/lib/autoclip/ffmpeg.ts \
+            src/lib/autoclip/meme-presets.test.ts \
+            src/lib/autoclip/meme-presets.ts \
+            src/lib/autoclip/sound.test.ts \
+            src/lib/autoclip/sound.ts
+          do
+            mkdir -p "$(dirname "$f")"
+            cp "$SRC/$f" "$f"
+          done
+
+          rm -f src/components/twitch/publish/PublishStudio.tsx
+          rm -f .github/workflows/sync-studio.yml
+
+          git config user.name "pixelclip-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "sync: AutoClip & Publish studio with sounds and meme presets"
+          git push origin HEAD:master
