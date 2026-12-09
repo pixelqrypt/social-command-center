@@ -1,0 +1,38 @@
+name: sync-studio
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: sync-studio
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: pixelqrypt/ForevertechLLC
+          ref: deploy/twitch-growth-os
+          path: .source
+      - name: Copy the app
+        run: |
+          rsync -a --delete \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude 'node_modules' \
+            --exclude 'dist' \
+            --exclude '.source' \
+            .source/twitch-growth-os/ ./
+      - name: Commit
+        run: |
+          git config user.name 'pixelclip sync'
+          git config user.email 'sync@users.noreply.github.com'
+          git add -A
+          git commit -m 'sync: app from deploy/twitch-growth-os' || echo 'no changes'
+          git push
